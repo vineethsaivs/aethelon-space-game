@@ -14,6 +14,7 @@ export class Input {
     window.addEventListener('pointerdown', this.onPointerDown)
     window.addEventListener('pointerup', this.onPointerUp)
     window.addEventListener('blur', this.onBlur)
+    window.addEventListener('contextmenu', this.onContextMenu)
   }
 
   isDown(code: string): boolean {
@@ -69,5 +70,9 @@ export class Input {
   private onBlur = (): void => {
     this.down.clear()
     this.mouseButtons.clear()
+  }
+
+  private onContextMenu = (e: Event): void => {
+    e.preventDefault()
   }
 }

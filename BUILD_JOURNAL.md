@@ -109,30 +109,168 @@ Format each entry like:
   modules with no cross-coupling and a frozen interface; the spine stays hand-authored.
 
 ## P5 — Combat core
+- [04:05] Built the combat spine: pooled GPU-instanced ParticleSystem (additive +
+  alpha pools, zero-alloc), capped LightPool, the staged Explosions choreographer
+  (flash+light+trauma+hit-stop -> fireball cluster -> shockwave ring -> smoke ->
+  embers), pooled Projectiles (plasma swept-segment collision so no tunneling +
+  converging fire + muzzle flash/light; proportional-navigation missiles with
+  smoke trails). Added hit-stop to Time/Loop (real-time counted). Player Ship now
+  implements Hittable with shield (Fresnel hex-ripple shell) over hull, heat with
+  overheat lockout, and a damage callback. CombatSystem ties it together: player
+  fire cadence/heat gating, missile lock-on, enemy AI update, collisions, deaths
+  -> explosions + score/salvage, target arrays with no per-frame allocation.
+- Wired into game: LMB fires plasma, RMB holds to lock + release missiles, kills
+  add score/salvage, player hits add trauma + shield/hull SFX. A test wave spawns
+  per system. Engine drone + combat-music intensity driven by ship + alive count.
+- Perf: combat headless avg ~64fps but a 234ms first-explosion shader-compile
+  stall. Fixed with renderer.compile(scene,camera) at system load (all pooled
+  meshes already parented) -> worst frame 234ms -> 83ms, avg ~69fps headless
+  (ANGLE; real GPU much higher). Made the shield shader cheap (analytic hex, no
+  5-octave noise) since the dome is near-fullscreen overdraw. Screenshot: p5-combat.
 
 ## P6 — Enemies + AI
+- [04:00] Drones + gunships: blended steering AI (pursue-with-prediction, maintain
+  range, strafe, separate, wander), lead-fire with inaccuracy (miss enough to be
+  fair), banking visuals, spin-out death. Pooled + reused per system.
+- [05:30] Capital ship boss (The Maw objective): a large procedural dreadnought
+  with 6 independently destructible turrets that track the player with eased
+  two-axis rotation + tracking lag and lead-fire; a core that stays shielded until
+  every turret falls, then glows and becomes vulnerable; a STAGED death sequence
+  (secondary explosions walk the hull over ~2.6s, then a final flash + shockwave).
+  Integrated into CombatSystem (turrets/core join the player's target list, boss
+  death detected + scored) and the HUD radar (generic blip iterator: drone/gunship/
+  turret/core). The Maw objective is now 'destroy the capital'. Screenshot: p6-capital.
 
 ## P7 — HUD + radar + targeting
+- [04:30] Canvas-overlay diegetic HUD: springy reticle, animated lock-on brackets,
+  shield/hull/heat/boost bars (eased, flashing low), 3D radar with sweep +
+  ship-local blips (height ticks), off-screen threat arrows, objective tracker,
+  score/salvage/combo, gold wormhole waypoint marker, damage + low-hull vignette.
+  Wired combo multiplier + damage flash. Screenshot: p7-hud.
 
 ## P8 — Game loop + progression
+- [05:00] Full state machine in game.ts: TITLE -> (PLAYING <-> PAUSED) -> warp ->
+  UPGRADE -> PLAYING -> WIN/DEAD, with eased fades (no hard cuts). Objectives via
+  a 3-wave system per system; clearing waves -> 'reach the wormhole' phase with a
+  HUD waypoint; flying into the wormhole triggers the WARP transition (wormhole
+  intensity ramp + camera dive + FOV widen + chroma spike + white-out + audio
+  whoosh), then the UPGRADE refit screen (spend salvage on engine/weapons/shields/
+  hull via RunMods read by ship+combat by reference) -> next system. Final system
+  win -> summary; ship death -> staged player explosion -> lose summary.
+  Progression: salvage, combo-multiplied score, run stats, localStorage high score.
+  Verified end-to-end headless (title->run->warp->upgrade->The Maw) with a clean
+  console. Screenshots: p8-run, p8-warp, p8-upgrade, p8-system2.
 
 ## P9 — Audio
+- [03:30] Procedural Web Audio module (agent, isolated): one context, master/sfx/
+  music buses, plasma/missile/explosion(size)/shield/hull/lock/ui/warp one-shots,
+  a continuous throttle+boost engine drone, and per-mood ambient pads + a combat
+  arp layer driven by setCombatIntensity. Wired into the game (engine tracks
+  throttle, music intensity tracks alive count, volumes via settings).
 
 ## P10 — Menus + title
+- [05:00] Menus DOM layer: cinematic TITLE over the live orbiting flythrough (big
+  glowing logo, BEGIN, settings), PAUSE, SETTINGS (quality presets, master/sfx/
+  music volumes, FOV, shake, reduce-flashing, colorblind), the REFIT upgrade
+  screen, and the run-summary (win/lose, stats, score, best, fly again). All
+  eased fades sharing one holographic language. Settings actually change the game
+  (preset/pixelratio/bloom, FOV, shake, volumes). Screenshot: p10-title.
 
 ## P11 — VFX + animation polish
+- [06:00] Per-system color grades (warm Emberfall / cold Maw) via the composite
+  pass; brightened the capital ship (running lights, belly/spine strips, scattered
+  hull lights, hotter engines, faint menacing core) so the boss reads; relocated
+  Emberfall's asteroid belt into the flight corridor to the wormhole so the field
+  is actually seen in play; colorblind-safe HUD palette swap; reduce-flashing
+  lowers bloom. Secondary motion is everywhere already (nebula drift, sun plasma,
+  ring shimmer, idle ship sway, HUD flicker, twinkle, banking).
 
 ## P12 — Performance
+- [06:15] Startup GPU probe (render/Quality) reads the unmasked renderer string +
+  cores + screen px and auto-picks Cinematic/High/Performance; overridable in
+  Settings. Material pre-compile at every system load kills the first-use shader
+  stall. Pooling (projectiles, particles, debris-as-sparks, lights), GPU instancing
+  (asteroids w/ vertex-shader tumble, particles), frustum-culled sky, capped
+  dynamic lights, and preset-gated heavy passes (godrays/streaks/shadows/counts)
+  are all in. Headless ANGLE combat avg ~64-69fps (real GPU much higher); 1%-low
+  hitch cut from 234ms to ~83ms. Asteroid contact damage + knockback wired.
 
 ## P13 — QA + docs
+- [06:30] Verified end-to-end headless flows with a clean console: title -> run ->
+  combat -> warp -> upgrade -> The Maw -> capital. Production build verified.
+  README rewritten (what it is, run, controls, presets, map). CREDITS updated
+  (everything procedural; libs listed). Beauty screenshots captured. Morning
+  Report written below.
 
 ## Backlog work
+- (Time permitting after DoD; see docs/07. Logged here as attempted.)
 
 ## Deferred items (with reasons)
+- SSAO / SSR / bokeh DOF / velocity motion blur: trimmed from the default post
+  chain to protect 60fps and ship tonight. God-rays + selective bloom + anamorphic
+  streaks + black-hole lensing + per-system grade + vignette + grain + CA + FXAA
+  carry the cinematic look. The passes are scaffolded conceptually; add behind the
+  Cinematic preset later.
+- Auto-exposure (eye adaptation): static per-system exposure used instead of a
+  luminance-readback mip chain, to avoid a per-frame GPU stall. Looks controlled;
+  upgrade later.
+- Cockpit + photo camera modes, gamepad, strafe (Q/E), and the time-dilation
+  ability: deferred (backlog) to focus the night on the core loop + spectacle.
+- The Emberfall "defend the light-ark" objective is abstracted to clearing waves
+  then reaching the wormhole (no literal escort entity); reads as a defense beat.
+- Missile lock targets drones/gunships, not capital turrets (plasma the capital).
 
 ---
 
-## MORNING REPORT (write this last)
-<!-- One-paragraph summary, exact run command, controls, what was built per phase,
-what looks best, anything deferred and why, a "what I'd do next" list, and the
-screenshot paths. -->
+## MORNING REPORT
+
+AETHELON: Drift of the Dying Stars is a complete, runnable, cinematic browser space
+game. You pilot a sleek scout through two visually distinct collapsing star systems
+(warm Emberfall with a dying red giant + ringed gas giant; cold The Maw with a
+gravitationally-lensed black hole), flying a weighty spring-driven 6DOF ship with a
+banking jet feel and a feed-forward cinematic chase camera, dogfighting scavenger
+drones and gunships, diving a spectacular wormhole between systems, refitting with
+salvage, and bringing down a capital ship with six destructible tracking turrets
+and a staged death. HDR + ACES + a tuned post chain (god-rays, selective bloom,
+anamorphic streaks, screen-space lensing, per-system grade, vignette, grain,
+chromatic aberration, FXAA), a procedural IBL the hull reflects, custom GLSL for
+every celestial body, a diegetic glowing HUD, full menus + settings + three quality
+presets with a startup GPU probe, fully procedural Web Audio, scoring with a combo
+multiplier, a persisted high score, and instant restart.
+
+RUN IT:
+    npm install && npm run dev
+Then open the printed URL (http://localhost:5173/) and click BEGIN THE DRIFT.
+Production build: npm run build && npm run preview
+
+CONTROLS: Mouse to fly; LMB plasma; hold RMB to lock, release for missiles; W/S
+throttle; Shift boost; Space/Ctrl brake; A/D roll; Esc pause; H toggle HUD; R
+restart; F3 FPS; backtick debug. (O completes the objective, M jumps to the warp.)
+
+BUILT, PHASE BY PHASE: P0 scaffold (inherited) -> P1 full post chain + IBL -> P2
+starfield/nebula/sun -> P3 hero ship + flight + chase camera -> P4 gas giant/black
+hole/asteroids/wormhole (data-driven systems, four modules fanned out to agents
+against a frozen interface) -> P5 pooled projectiles/particles/staged explosions/
+shields/hit-stop -> P6 drone+gunship AI and the capital boss -> P7 diegetic HUD +
+radar + lock-on -> P8 state machine, objectives, warp, upgrades, win/lose ->
+P9 procedural audio -> P10 cinematic title + menus + settings + summary -> P11
+polish -> P12 GPU probe + perf + asteroid collision -> P13 docs.
+
+WHAT LOOKS BEST: the dying star with its anamorphic flare and god-rays over the
+wisping nebula (screenshots/p2-tuned.png), the black hole in The Maw
+(screenshots/p4-blackhole.png, p8-system2.png), the chase view of the ship banking
+through Emberfall (screenshots/p3-ship-flight.png, p8-run.png), and the title
+screen as a trailer frame (screenshots/p10-title.png).
+
+DEFERRED (and why): SSAO/SSR/DOF/motion-blur and true auto-exposure were trimmed to
+hold 60fps and ship tonight; cockpit/photo modes, gamepad, strafe, and the special
+ability are backlog. See "Deferred items" above for the full honest list.
+
+WHAT I'D DO NEXT: the third system "Last Light" with a true final boss; a photo
+mode (free cam, hide HUD, DOF) to make the screenshots sing; real auto-exposure +
+bokeh for hero shots; more enemy archetypes + formation AI; asteroid LODs and a
+denser hazard funnel; gamepad + touch. 
+
+SCREENSHOTS: screenshots/p10-title.png, p2-tuned.png, p3-ship-flight.png,
+p8-run.png, p4-blackhole.png, p8-system2.png, p4-gasgiant.png, p5-combat.png,
+p7-hud.png, p6-capital.png, p8-warp.png, p8-upgrade.png.

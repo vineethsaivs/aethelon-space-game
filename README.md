@@ -1,67 +1,102 @@
 # AETHELON — Drift of the Dying Stars
 
-A cinematic 3D space game that runs in the browser. Built with Three.js +
-TypeScript + Vite. This repository is set up for an unattended, multi-hour,
-overnight autonomous build by Claude Code.
+A cinematic 3D space game that runs entirely in the browser. You pilot the last
+Aethelon-class scout through a galaxy whose stars are going out: drop into a
+collapsing system, fly a weighty 6DOF ship through volumetric nebulae past a dying
+star and a ringed gas giant, dogfight scavenger drones and gunships, dive a
+wormhole to a black-hole system, refit with salvage, and bring down a capital ship
+with destructible turrets. Built with Three.js + TypeScript + Vite, custom GLSL,
+and the Web Audio API. Everything is procedural; there are no paid or downloaded
+art assets.
 
-> Status: scaffolded (Phase 0 done). A working color-managed ACES render core,
-> fixed-timestep loop, input, selective HDR bloom, a debug panel, an FPS overlay,
-> and the core utility modules are in place and build clean. The full build brief
-> lives in `CLAUDE.md` (auto-loaded by Claude Code) and the deep-dive specs in
-> `docs/`. The rest of the game is created during the overnight session.
-
-## Run the scaffold right now
-
-```
-npm install
-npm run dev
-```
-
-You should see a metallic knot reflecting a generated environment, a bloom-lit
-proto-star, and a starfield, with an FPS overlay (toggle F3) and a debug panel
-(toggle the backtick key). This proves the render pipeline; the overnight build
-replaces the placeholder scene with the real game.
-
-## How to start the overnight build
-
-1. Open Claude Code in this folder (so `CLAUDE.md` loads automatically).
-2. Use the most permissive mode you are comfortable with so it does not stop for
-   permission prompts overnight.
-3. Paste the kickoff prompt from `.claude/KICKOFF-PROMPT.md` as your first
-   message, then let it run.
-
-## How to run the game (after the build)
+## Run it
 
 ```
 npm install
 npm run dev
 ```
 
-Open the local URL it prints. For a production build: `npm run build && npm run
-preview`.
+Open the local URL it prints (defaults to http://localhost:5173/). Click **BEGIN
+THE DRIFT**.
 
-## Controls (default)
+Production build and preview:
 
-Mouse aims. Left click fires; right click holds to lock and releases to fire
-missiles. W/S throttle, Shift boost, Space brake, A/D roll, F ability, Tab cycle
-target, C camera, H toggle HUD, Esc pause, R restart, backtick opens the debug
-panel. Full list in the in-game pause menu.
+```
+npm run build && npm run preview
+```
+
+Requires Node 18+ and a WebGL2-capable browser (Chrome, Edge, Safari, Firefox).
+
+## Controls
+
+| Action | Input |
+| --- | --- |
+| Aim / fly | Mouse (the ship eases toward the flight cursor) |
+| Fire plasma | Left mouse |
+| Lock + fire missiles | Hold right mouse to lock, release to fire a salvo |
+| Throttle up / down | W / S |
+| Boost | Shift |
+| Brake | Space or Ctrl |
+| Roll | A / D |
+| Pause | Esc |
+| Toggle HUD | H |
+| Restart (on death / win) | R |
+| FPS overlay | F3 |
+| Debug panel | backtick (`) |
+
+(Also: O completes the current objective and M jumps into the wormhole, handy if
+you ever want to skip ahead.)
+
+## The run
+
+Drop-in cinematic → free flight → waves of combat tied to the system objective →
+clear the sector → fly to the wormhole → **warp** to the next system → spend
+salvage at the **Refit** screen → harder system → capital-ship boss → win, or a
+stylish death summary. Score chains a combo multiplier; the high score persists in
+localStorage.
+
+Two fully distinct systems ship:
+
+- **Emberfall** — a dying red giant bleeding god-rays, a banded gas giant with
+  self-shadowing rings, warm amber palette. Defend, then reach the wormhole.
+- **The Maw** — a black hole with gravitational lensing and a glowing accretion
+  disk, cold blue-violet palette. Destroy the scavenger capital ship.
+
+## The look
+
+HDR linear pipeline with ACES tone mapping and correct color management, a
+procedural IBL environment so the hull reflects the nebula, and a tuned post chain:
+volumetric god-rays from the star, selective HDR bloom on emissives only,
+anamorphic streaks, screen-space black-hole lensing, a per-system color grade,
+vignette, film grain, chromatic aberration, and FXAA. Every celestial body is a
+custom shader (raymarched-feel nebula, plasma sun, banded gas giant, black hole,
+wormhole). Motion is spring-driven throughout: the ship banks into turns like a
+jet, the chase camera trails with feed-forward lag and trauma shake, and
+explosions are choreographed multi-stage set pieces.
+
+## Quality presets
+
+**Cinematic / High / Performance**, chosen automatically at startup from a GPU
+probe and overridable in Settings. Performance trims god-rays, streaks, shadows,
+and particle/asteroid counts and caps resolution scaling; Cinematic turns
+everything up.
 
 ## Project map
 
-- `CLAUDE.md` — the master autonomous build contract (auto-loaded).
-- `docs/01-DESIGN-BIBLE.md` — the game design.
-- `docs/02-VISUAL-TARGET.md` — the rendering and post-processing look.
-- `docs/03-ANIMATION-SPEC.md` — motion, animation, camera, physics feel.
-- `docs/04-SHADER-COOKBOOK.md` — every hero shader and its technique.
-- `docs/05-ARCHITECTURE.md` — engine structure and data flow.
-- `docs/06-PHASE-PLAN.md` — the ordered build plan and acceptance gates.
-- `docs/07-BACKLOG.md` — stretch goals.
-- `docs/08-DEFINITION-OF-DONE.md` — the final checklist.
-- `BUILD_JOURNAL.md` — the build log and Morning Report.
-- `TODO.md` — the live task list.
-- `.claude/KICKOFF-PROMPT.md` — paste this to start the session.
+- `src/core/` — fixed-timestep loop, input, springs, easing, pooling, RNG, time.
+- `src/render/` — renderer, the PostFX chain, the spring chase camera, IBL, GPU probe.
+- `src/world/` — data-driven systems + every celestial set piece shader.
+- `src/entities/` — ship, enemies, capital + turrets, projectiles, particles, explosions, shields.
+- `src/gameplay/` — combat system, progression/upgrades.
+- `src/audio/` — procedural Web Audio (SFX, engine, music).
+- `src/ui/` — HUD and all menus.
+- `src/config/` — every tunable (flight, combat, visuals, systems).
+- `docs/` — the design bible, visual target, animation spec, shader cookbook,
+  architecture, phase plan, backlog, and definition of done.
+- `BUILD_JOURNAL.md` — the timestamped build log and the Morning Report.
 
 ## Credits
 
-See `CREDITS.md` for any third-party CC0 assets used.
+All visuals, audio, and meshes are generated procedurally in code. See
+`CREDITS.md`. Built with [Three.js](https://threejs.org), Vite, TypeScript, and
+lil-gui.

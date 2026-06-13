@@ -20,13 +20,15 @@ re-read this and `CLAUDE.md`. Add granular sub-tasks under each phase as you wor
         banking pose, engine trails, feed-forward spring chase camera + intro)
 - [x] P4  Celestial set pieces  (gas giant + rings, black hole + lensing,
         asteroid field, wormhole; data-driven SystemLoader, two systems)
-        asteroid field, wormhole + transition)
-- [ ] P5  Combat core
-- [ ] P6  Enemies + AI
-- [ ] P7  HUD + radar + targeting
-- [ ] P8  Game loop + progression
-- [ ] P9  Audio
-- [ ] P10 Menus + title
+- [x] P5  Combat core  (pooled plasma+missiles, particles, staged explosions,
+        shields, heat, hit-stop, trauma)
+- [x] P6  Enemies + AI  (drones + gunships w/ steering AI + lead-fire; capital
+        ship + 6 destructible tracking turrets + staged death)
+- [x] P7  HUD + radar + targeting  (reticle, bars, radar, lock-on, threat arrows,
+        objective waypoint, damage vignette)
+- [x] P8  Game loop + progression  (state machine, 2 systems, warp transition, upgrade refit, win/lose, restart, hi-score)
+- [x] P9  Audio  (procedural Web Audio: SFX, engine drone, ambient + combat music)
+- [x] P10 Menus + title  (cinematic title, pause, settings, upgrade, run-summary)
 - [ ] P11 VFX + animation polish
 - [ ] P12 Performance
 - [ ] P13 QA + docs + Morning Report

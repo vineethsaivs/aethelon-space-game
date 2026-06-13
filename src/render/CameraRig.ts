@@ -35,6 +35,7 @@ export class CameraRig {
   private readonly camVel = new Vector3()
   private readonly lookTarget = new Vector3()
   private fov: number
+  private fovBaseValue: number = CAMERA.fovBase
   private bankInherit = 0
   trauma = 0
   private maxTrauma = 1
@@ -114,8 +115,8 @@ export class CameraRig {
     const targetBank = ship.bankRoll * CAMERA.bankInherit
     this.bankInherit = lerp(this.bankInherit, targetBank, damp(CAMERA.bankInheritEase, dt))
     const targetFov = Math.min(
-      CAMERA.fovMax,
-      CAMERA.fovBase + ship.speed * CAMERA.fovSpeedGain + ship.boost * 14,
+      CAMERA.fovMax + 20,
+      this.fovBaseValue + ship.speed * CAMERA.fovSpeedGain + ship.boost * 14,
     )
     this.fov = lerp(this.fov, targetFov, damp(CAMERA.fovEase, dt))
 
@@ -173,6 +174,35 @@ export class CameraRig {
 
   setMaxTrauma(v: number): void {
     this.maxTrauma = v
+  }
+
+  setFovBase(fov: number): void {
+    this.fovBaseValue = fov
+  }
+
+  // direct FOV override (used by the warp transition)
+  forceFov(fov: number): void {
+    this.fov = fov
+    this.camera.fov = fov
+    this.camera.updateProjectionMatrix()
+  }
+
+  // Slow cinematic orbit for the title screen: circle a center point, looking at
+  // it, with a gentle bob. A trailer frame over the live flythrough.
+  titleOrbit(center: Vector3, radius: number, elapsed: number): void {
+    const ang = elapsed * 0.08
+    this.camera.position.set(
+      center.x + Math.cos(ang) * radius,
+      center.y + 18 + Math.sin(elapsed * 0.13) * 10,
+      center.z + Math.sin(ang) * radius,
+    )
+    _m.lookAt(this.camera.position, center, _up.set(0, 1, 0))
+    this.camera.quaternion.setFromRotationMatrix(_m)
+    const fov = 58 + Math.sin(elapsed * 0.1) * 4
+    if (Math.abs(this.camera.fov - fov) > 0.01) {
+      this.camera.fov = fov
+      this.camera.updateProjectionMatrix()
+    }
   }
 
   private noise(t: number, seed: number): number {

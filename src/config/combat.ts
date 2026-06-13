@@ -45,8 +45,8 @@ export const ENEMIES = {
     speed: 120,
     accel: 130,
     turn: 2.6,
-    fireRate: 1.6,
-    burst: 3,
+    fireRate: 1.2,
+    burst: 2,
     damage: 4,
     projSpeed: 380,
     range: 360,
@@ -95,3 +95,21 @@ export const COMBO = {
 
 export type WeaponConfig = typeof WEAPONS
 export type EnemyConfig = typeof ENEMIES
+
+// Common shape of the drone/gunship archetypes (widened to numbers so a single
+// field can hold either).
+export interface EnemyArchetype {
+  hull: number
+  speed: number
+  accel: number
+  turn: number
+  fireRate: number
+  burst: number
+  damage: number
+  projSpeed: number
+  range: number
+  salvage: number
+  score: number
+  radius: number
+  color: number
+}

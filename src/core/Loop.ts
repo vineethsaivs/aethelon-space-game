@@ -38,7 +38,7 @@ export class Loop {
     if (frameTime > this.maxFrameTime) frameTime = this.maxFrameTime
 
     const step = this.time.fixedStep
-    this.accumulator += frameTime * this.time.timeScale
+    this.accumulator += frameTime * this.time.effectiveScale(frameTime)
 
     while (this.accumulator >= step) {
       this.onUpdate(step)

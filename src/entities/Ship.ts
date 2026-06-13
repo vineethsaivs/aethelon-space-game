@@ -13,9 +13,13 @@ import {
 import { Input } from '../core/Input'
 import { Spring, SpringVec3 } from '../core/Spring'
 import { FLIGHT } from '../config/flight'
+import { DEFENSE } from '../config/combat'
 import { clamp, clamp01, damp, lerp, v0, v1 } from '../core/MathUtils'
 import { EngineTrail } from './EngineTrail'
+import { Shield } from './Shield'
+import { defaultMods, type RunMods } from '../gameplay/Progression'
 import type { ShipView } from '../render/CameraRig'
+import type { Faction, Hittable } from './Projectiles'
 
 // The player ship: a sleek asymmetric scout built from primitives with a PBR hull
 // that reflects the IBL, emissive nacelles + cockpit, and the full flight model.
@@ -32,7 +36,7 @@ export interface ShipInputState {
   lock: boolean
 }
 
-export class Ship implements ShipView {
+export class Ship implements ShipView, Hittable {
   readonly group = new Group()
   private readonly model = new Group() // inner: carries the expressive pose
   readonly position: Vector3
@@ -41,6 +45,18 @@ export class Ship implements ShipView {
   speed = 0
   bankRoll = 0
   boost = 0
+
+  // combat state (Hittable)
+  readonly radius = 6
+  faction: Faction = 'player'
+  shield: number = DEFENSE.shieldMax
+  hull: number = DEFENSE.hullMax
+  private shieldRegenTimer = 0
+  private readonly shield3d: Shield
+  private readonly _invQ = new Quaternion()
+  private readonly _hitLocal = new Vector3()
+  private mods: RunMods = defaultMods()
+  onDamage?: (damage: number, shieldHit: boolean) => void
 
   // flight state
   private throttle = 0
@@ -175,6 +191,10 @@ export class Ship implements ShipView {
     }
     placeEngine(-1, this.trailL)
     placeEngine(1, this.trailR)
+
+    // directional shield shell
+    this.shield3d = new Shield(6.4, 0x49e7ff)
+    this.group.add(this.shield3d.mesh)
   }
 
   spawn(pos: Vector3, lookDir: Vector3): void {
@@ -186,8 +206,53 @@ export class Ship implements ShipView {
     this.heat = 0
     this.overheat = 0
     this.hullFrac = 1
+    this.shield = this.effShieldMax
+    this.hull = this.effHullMax
+    this.shieldRegenTimer = 0
     this.alive = true
     this.group.updateMatrixWorld(true)
+  }
+
+  setMods(m: RunMods): void {
+    this.mods = m
+  }
+
+  get effShieldMax(): number {
+    return DEFENSE.shieldMax * this.mods.shieldMax
+  }
+  get effHullMax(): number {
+    return DEFENSE.hullMax * this.mods.hullMax
+  }
+
+  // Hittable: take damage to shield then hull, with a shield ripple from the hit.
+  hit(damage: number, at: Vector3): void {
+    if (!this.alive) return
+    this._invQ.copy(this.quaternion).invert()
+    this._hitLocal.copy(at).sub(this.position).applyQuaternion(this._invQ).normalize()
+    this.shield3d.registerImpact(this._hitLocal)
+    const shieldHit = this.shield > 0
+    if (this.shield > 0) {
+      this.shield -= damage
+      if (this.shield < 0) {
+        this.hull += this.shield
+        this.shield = 0
+      }
+    } else {
+      this.hull -= damage
+    }
+    this.shieldRegenTimer = DEFENSE.shieldRegenDelay
+    this.hull = Math.max(0, this.hull)
+    this.hullFrac = this.hull / this.effHullMax
+    if (this.hull <= 0) this.alive = false
+    this.onDamage?.(damage, shieldHit)
+  }
+
+  get shieldFrac(): number {
+    return this.shield / this.effShieldMax
+  }
+
+  get throttleNorm(): number {
+    return clamp01(this.throttle)
   }
 
   // Returns whether a primary shot can fire this step (heat-gated).
@@ -196,7 +261,7 @@ export class Ship implements ShipView {
   }
 
   registerShot(): void {
-    this.heat = clamp01(this.heat + 0.06)
+    this.heat = clamp01(this.heat + 0.06 / this.mods.heatCap)
     if (this.heat >= 1) this.overheat = 1.1
     this.recoilSpring.velocity -= FLIGHT.fireKick * FLIGHT.fireKickStiffness * 0.06
   }
@@ -272,7 +337,8 @@ export class Ship implements ShipView {
     this.throttle = clamp(this.throttle, -FLIGHT.reverseFactor, 1)
 
     this.forward.set(0, 0, -1).applyQuaternion(this.quaternion)
-    const maxSpeed = this.boost > 0.5 ? FLIGHT.boostSpeed : FLIGHT.maxSpeed
+    const maxSpeed =
+      (this.boost > 0.5 ? FLIGHT.boostSpeed * this.mods.boost : FLIGHT.maxSpeed) * this.mods.speed
     const targetSpeed = this.throttle * maxSpeed * (1 + this.boost * 0.4)
     v0.copy(this.forward).multiplyScalar(targetSpeed)
     const accelRate = braking
@@ -287,7 +353,14 @@ export class Ship implements ShipView {
 
     // ---- heat cooldown ----
     if (this.overheat > 0) this.overheat = Math.max(0, this.overheat - dt)
-    this.heat = clamp01(this.heat - FLIGHT.engineGlowBase * 0 - 0.42 * dt)
+    this.heat = clamp01(this.heat - 0.42 * dt)
+
+    // ---- shield regen (after a delay) + shell visual ----
+    if (this.shieldRegenTimer > 0) this.shieldRegenTimer -= dt
+    else if (this.shield < this.effShieldMax)
+      this.shield = Math.min(this.effShieldMax, this.shield + DEFENSE.shieldRegen * this.mods.shieldRegen * dt)
+    this.shield3d.setHealth(this.shieldFrac)
+    this.shield3d.update(dt, elapsed)
 
     // ---- pose layer (decoupled visual) ----
     const bankTarget = clamp(this.yawRate / FLIGHT.yawRate, -1, 1) * FLIGHT.bankMaxAngle

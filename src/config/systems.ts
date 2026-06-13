@@ -54,10 +54,10 @@ export const EMBERFALL: SystemDef = {
   },
   asteroids: {
     count: 1300,
-    center: [-900, -120, -1100],
-    innerRadius: 500,
-    outerRadius: 1800,
-    thickness: 150,
+    center: [-120, -30, -1500],
+    innerRadius: 260,
+    outerRadius: 1500,
+    thickness: 170,
     color: 0x6a5448,
     minScale: 3,
     maxScale: 24,
@@ -65,7 +65,7 @@ export const EMBERFALL: SystemDef = {
   wormhole: { position: [-200, 80, -2600], radius: 95, colorA: 0xffd9a0, colorB: 0x9a5aff },
   objective: 'defend',
   objectiveText: 'Defend the stranded light-ark',
-  enemies: { drones: 14, gunships: 4, capital: false },
+  enemies: { drones: 9, gunships: 3, capital: false },
   hazard: 'solarflare',
   music: 'calm',
 }
