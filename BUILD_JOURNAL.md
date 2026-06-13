@@ -271,6 +271,8 @@ mode (free cam, hide HUD, DOF) to make the screenshots sing; real auto-exposure 
 bokeh for hero shots; more enemy archetypes + formation AI; asteroid LODs and a
 denser hazard funnel; gamepad + touch. 
 
-SCREENSHOTS: screenshots/p10-title.png, p2-tuned.png, p3-ship-flight.png,
-p8-run.png, p4-blackhole.png, p8-system2.png, p4-gasgiant.png, p5-combat.png,
-p7-hud.png, p6-capital.png, p8-warp.png, p8-upgrade.png.
+SCREENSHOTS: screenshots/p10-title.png (title), p2-tuned.png (dying star + nebula),
+p3-ship-flight.png + p8-run.png (chase flight + combat), p4-blackhole.png +
+p8-system2.png (The Maw black hole), p4-gasgiant.png (ringed gas giant),
+p5-combat.png + p7-hud.png (combat + HUD), final-capital.png (capital boss),
+p8-warp.png + p8-upgrade.png (warp + refit). Animated: screenshots/aethelon.gif.

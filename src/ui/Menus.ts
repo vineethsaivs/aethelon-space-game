@@ -101,6 +101,7 @@ export class Menus {
 
   constructor(private readonly cb: MenusCallbacks, initialPreset: PresetName = DEFAULT_PRESET) {
     this.settings.preset = initialPreset
+    this.loadSettings() // saved settings override the GPU-detected defaults
     const style = h('style')
     style.textContent = CSS
     document.head.appendChild(style)
@@ -111,6 +112,33 @@ export class Menus {
     this.buildPause()
     this.buildUpgrade()
     this.buildSummary()
+  }
+
+  // ---- settings persistence (backlog: localStorage) ----
+  private applyAndSave(): void {
+    this.persist()
+    this.cb.onSettingsChange(this.settings)
+  }
+
+  private persist(): void {
+    try {
+      localStorage.setItem('aethelon.settings', JSON.stringify(this.settings))
+    } catch {
+      /* storage may be blocked; settings still apply this session */
+    }
+  }
+
+  private loadSettings(): void {
+    try {
+      const raw = localStorage.getItem('aethelon.settings')
+      if (!raw) return
+      const saved = JSON.parse(raw) as Partial<Settings>
+      for (const k of Object.keys(this.settings) as (keyof Settings)[]) {
+        if (saved[k] !== undefined) (this.settings as Record<string, unknown>)[k] = saved[k]
+      }
+    } catch {
+      /* corrupt/blocked storage; keep defaults */
+    }
   }
 
   // ---- screen plumbing ----
@@ -174,7 +202,7 @@ export class Menus {
         this.settings.preset = p
         for (const c of Array.from(seg.children)) c.classList.remove('on')
         b.classList.add('on')
-        this.cb.onSettingsChange(this.settings)
+        this.applyAndSave()
       }
       seg.appendChild(b)
     }
@@ -192,7 +220,7 @@ export class Menus {
       input.value = String(get())
       input.oninput = () => {
         set(parseFloat(input.value))
-        this.cb.onSettingsChange(this.settings)
+        this.applyAndSave()
       }
       row.appendChild(input)
       panel.appendChild(row)
@@ -212,7 +240,7 @@ export class Menus {
       b.onclick = () => {
         set(!get())
         b.textContent = get() ? 'ON' : 'OFF'
-        this.cb.onSettingsChange(this.settings)
+        this.applyAndSave()
       }
       row.appendChild(b)
       panel.appendChild(row)

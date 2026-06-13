@@ -378,8 +378,16 @@ export class Game {
       this.input.endStep()
       return
     }
-    if (this.state === 'paused' || this.state === 'upgrade' || this.state === 'dead' || this.state === 'win') {
+    if (this.state === 'paused' || this.state === 'upgrade' || this.state === 'win') {
       // keep VFX gently alive but freeze gameplay
+      this.audio.update(dt)
+      this.input.endStep()
+      return
+    }
+    if (this.state === 'dead') {
+      // death cam: let the explosion + camera play out before the summary fades in
+      this.rig.update(dt, this.ship, this.time.elapsed)
+      this.combat.update(dt, this.time.elapsed, this.camera, this.ship, false)
       this.audio.update(dt)
       this.input.endStep()
       return
