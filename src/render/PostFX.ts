@@ -281,6 +281,35 @@ export class PostFX {
     this.lensing.uniforms.uTime.value = t
   }
 
+  // Per-system color grade applied to the composite pass (docs/02 section 13).
+  applyGrade(g: {
+    exposure: number
+    saturation: number
+    contrast: number
+    vignette: number
+    chroma: number
+    grain: number
+    lift: number
+    gain: number
+    tint: number
+  }): void {
+    const u = this.composite.uniforms
+    u.uExposure.value = g.exposure
+    u.uSaturation.value = g.saturation
+    u.uContrast.value = g.contrast
+    u.uVignette.value = g.vignette
+    u.uChroma.value = g.chroma
+    u.uGrain.value = g.grain
+    ;(u.uLift.value as Color).set(g.lift)
+    ;(u.uGain.value as Color).set(g.gain)
+    ;(u.uTint.value as Color).set(g.tint)
+  }
+
+  // transient chromatic-aberration spike (boost / damage); composite multiplies it
+  setChroma(mul: number): void {
+    this.composite.uniforms.uChroma.value = mul
+  }
+
   setSize(width: number, height: number): void {
     this.size.set(width, height)
     this.composer.setSize(width, height)

@@ -18,7 +18,8 @@ re-read this and `CLAUDE.md`. Add granular sub-tasks under each phase as you wor
         + corona + halo; sky follows camera; tuned for deep blacks + restraint)
 - [x] P3  Ship + flight + camera  (procedural hero ship, 6DOF flight, decoupled
         banking pose, engine trails, feed-forward spring chase camera + intro)
-- [ ] P4  Celestial set pieces  (gas giant + rings, black hole + lensing,
+- [x] P4  Celestial set pieces  (gas giant + rings, black hole + lensing,
+        asteroid field, wormhole; data-driven SystemLoader, two systems)
         asteroid field, wormhole + transition)
 - [ ] P5  Combat core
 - [ ] P6  Enemies + AI

@@ -84,6 +84,29 @@ Format each entry like:
   available in fragment stage) by computing limb darkening in the vertex stage.
 
 ## P4 — Celestial set pieces
+- [03:10] Built the data-driven world layer: SystemDef types, two distinct
+  SystemDefs in config/systems (EMBERFALL warm, THE_MAW cold blue-violet),
+  SystemLoader -> LoadedSystem (builds IBL + sky + lights + every body, one
+  update(), accessors for sun pos / lensing / asteroid colliders / wormhole,
+  clean dispose for system switching). Refactored game.ts off hardcoded world.
+- Parallelized the 4 hero celestial modules to specialist agents against the now-
+  proven codebase with FROZEN interfaces (so SystemLoader could be written first):
+  - GasGiant: banded domain-warped atmosphere + storm spot, Rayleigh/Mie fresnel
+    rim, self-shadowing RingGeometry (planet shadows rings + rings shadow planet).
+  - BlackHole: pure-black horizon, tilted differentially-rotating accretion disk
+    with Doppler asymmetry + domain-warp turbulence, blinding photon ring; exposes
+    worldPosition + lensStrength/lensRadius for the existing PostFX lensing pass.
+  - AsteroidField: InstancedMesh, thousands of rocks, per-instance vertex-shader
+    tumble (zero per-frame CPU), 3 deformed base geos, zero-alloc queryNearby for
+    collision.
+  - Wormhole: BackSide flowing-noise tunnel + log-spiral portal disc + fresnel rim,
+    setIntensity ramps for the warp transition.
+  All four typecheck clean and render with a clean console first integration. Added
+  PostFX.applyGrade (per-system color grade) + setChroma (boost spike). Wired
+  god-rays to the sun, lensing to the black hole, grade per system. A debug 'P'
+  key cycles systems. Screenshots: p4-gasgiant, p4-blackhole.
+- Decision: agent fan-out was the right call here precisely because these are leaf
+  modules with no cross-coupling and a frozen interface; the spine stays hand-authored.
 
 ## P5 — Combat core
 

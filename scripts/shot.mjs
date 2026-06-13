@@ -33,18 +33,30 @@ page.on('console', (m) => {
 page.on('pageerror', (e) => errors.push('PAGE ERROR: ' + e.message))
 
 await page.goto(url, { waitUntil: 'networkidle2', timeout: 30000 })
-await new Promise((r) => setTimeout(r, waitMs))
 
-// optional simulated input (e.g., hold throttle/boost while shooting)
-for (const k of keys) {
-  if (k.startsWith('m')) {
-    await page.mouse.move(1100, 420)
-    await page.mouse.down()
-  } else {
-    await page.keyboard.down(k)
-  }
+// optional steering: MOUSE="x,y" pixels positions the flight cursor (held) so the
+// ship turns toward it; PRESS="Space,KeyP" fires key presses once at start.
+const press = (process.env.PRESS || '').split(',').filter(Boolean)
+for (const k of press) {
+  await page.keyboard.press(k)
+  await new Promise((r) => setTimeout(r, 60))
 }
-if (keys.length) await new Promise((r) => setTimeout(r, 1200))
+if (process.env.MOUSE) {
+  const [mx, my] = process.env.MOUSE.split(',').map(Number)
+  await page.mouse.move(mx, my)
+}
+// held keys (throttle/boost) and optional mouse-button fire
+for (const k of keys) {
+  if (k.startsWith('m')) await page.mouse.down()
+  else await page.keyboard.down(k)
+}
+await new Promise((r) => setTimeout(r, waitMs))
+// keep steering applied through the wait
+if (process.env.MOUSE) {
+  const [mx, my] = process.env.MOUSE.split(',').map(Number)
+  await page.mouse.move(mx, my)
+  await new Promise((r) => setTimeout(r, 200))
+}
 
 await page.screenshot({ path: out })
 await browser.close()
