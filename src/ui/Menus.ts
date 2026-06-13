@@ -133,8 +133,9 @@ export class Menus {
       const raw = localStorage.getItem('aethelon.settings')
       if (!raw) return
       const saved = JSON.parse(raw) as Partial<Settings>
+      const target = this.settings as unknown as Record<string, unknown>
       for (const k of Object.keys(this.settings) as (keyof Settings)[]) {
-        if (saved[k] !== undefined) (this.settings as Record<string, unknown>)[k] = saved[k]
+        if (saved[k] !== undefined) target[k] = saved[k]
       }
     } catch {
       /* corrupt/blocked storage; keep defaults */
