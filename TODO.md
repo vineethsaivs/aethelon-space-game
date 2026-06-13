@@ -29,16 +29,23 @@ re-read this and `CLAUDE.md`. Add granular sub-tasks under each phase as you wor
 - [x] P8  Game loop + progression  (state machine, 2 systems, warp transition, upgrade refit, win/lose, restart, hi-score)
 - [x] P9  Audio  (procedural Web Audio: SFX, engine drone, ambient + combat music)
 - [x] P10 Menus + title  (cinematic title, pause, settings, upgrade, run-summary)
-- [ ] P11 VFX + animation polish
-- [ ] P12 Performance
-- [ ] P13 QA + docs + Morning Report
+- [x] P11 VFX + animation polish  (per-system grade, capital lighting, asteroid
+        corridor, colorblind palette, reduce-flashing, death-cam VFX continuity)
+- [x] P12 Performance  (startup GPU probe + auto preset, material pre-compile,
+        pooling/instancing/culling, asteroid collision, preset-gated heavy passes)
+- [x] P13 QA + docs + Morning Report  (clean-console flows, prod build verified,
+        README/CREDITS/journal, beauty screenshots + gameplay GIF, report written)
 
 ## After the plan: backlog (see docs/07-BACKLOG.md)
-- [ ] Tier 1 items
-- [ ] Tier 2 items
-- [ ] Tier 3 items
-- [ ] Tier 4 items
-- [ ] Open-ended polish loop until the night ends
+- [x] Tier 4 #17 Settings persistence to localStorage (saved overrides GPU default)
+- [x] Tier 1 #2 Capital-ship boss with destructible turrets + staged death (shipped in P6)
+- [ ] Tier 1 #1 Third system "Last Light"; #3 Photo mode; #4 dynamic music swells
+- [ ] Tier 2/3 items (more enemy archetypes, second weapon + ability, SSR, volumetrics)
+- [ ] Open-ended polish loop
 
-## Deferred / known issues (move things here instead of getting stuck)
-- (none yet)
+## Deferred / known issues (see BUILD_JOURNAL "Deferred items")
+- SSAO / SSR / bokeh DOF / velocity motion blur / true auto-exposure: trimmed to
+  hold 60fps; high-impact passes (godrays, bloom, streaks, lensing, grade) carry the look.
+- Cockpit + photo camera modes, gamepad, strafe (Q/E), special ability: backlog.
+- Headless GIF capture is flaky under resource contention; scripts/gif.mjs runs it
+  isolated. A real GPU makes it trivial.
