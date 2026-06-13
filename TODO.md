@@ -9,13 +9,17 @@ re-read this and `CLAUDE.md`. Add granular sub-tasks under each phase as you wor
 - [ ] Start BUILD_JOURNAL.md and keep it timestamped
 
 ## Phases (see docs/06-PHASE-PLAN.md for tasks + gates)
-- [x] P0  Setup  (scaffold pre-built: ACES render core, fixed-timestep loop, input,
-        selective bloom, lil-gui debug panel, FPS overlay, core utils; builds +
-        typechecks clean; first commit done. Still TODO in P0: write DESIGN.md.)
-- [ ] P1  Render core
-- [ ] P2  Space environment
-- [ ] P3  Ship + flight + camera
-- [ ] P4  Celestial set pieces
+- [x] P0  Setup  (scaffold, DESIGN.md, git, ACES core, fixed-timestep loop, input,
+        debug panel, FPS overlay; builds + typechecks clean)
+- [x] P1  Render core  (full PostFX chain: godrays, selective bloom, streaks,
+        lensing pass, grade/vignette/grain/CA composite, OutputPass ACES, FXAA;
+        procedural IBL; preset-gated)
+- [x] P2  Space environment  (HDR starfield, signature nebula skydome, plasma sun
+        + corona + halo; sky follows camera; tuned for deep blacks + restraint)
+- [x] P3  Ship + flight + camera  (procedural hero ship, 6DOF flight, decoupled
+        banking pose, engine trails, feed-forward spring chase camera + intro)
+- [ ] P4  Celestial set pieces  (gas giant + rings, black hole + lensing,
+        asteroid field, wormhole + transition)
 - [ ] P5  Combat core
 - [ ] P6  Enemies + AI
 - [ ] P7  HUD + radar + targeting

@@ -1,10 +1,10 @@
 import { defineConfig } from 'vite'
-import glsl from 'vite-plugin-glsl'
 
-// Vite config for AETHELON. The glsl plugin lets shaders/*.glsl be imported as
-// strings so the overnight build can author hero shaders in their own files.
+// Vite config for AETHELON. Hero shaders are authored as tagged template strings
+// inside TypeScript modules (see src/shaders/ and the celestial modules), so no
+// GLSL-file plugin is needed; that avoids a broken transform that wrapped every
+// .ts module as a string export.
 export default defineConfig({
-  plugins: [glsl()],
-  server: { host: true, open: true },
+  server: { host: true, open: false },
   build: { target: 'esnext', sourcemap: true },
 })
