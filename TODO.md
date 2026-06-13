@@ -9,7 +9,9 @@ re-read this and `CLAUDE.md`. Add granular sub-tasks under each phase as you wor
 - [ ] Start BUILD_JOURNAL.md and keep it timestamped
 
 ## Phases (see docs/06-PHASE-PLAN.md for tasks + gates)
-- [ ] P0  Setup
+- [x] P0  Setup  (scaffold pre-built: ACES render core, fixed-timestep loop, input,
+        selective bloom, lil-gui debug panel, FPS overlay, core utils; builds +
+        typechecks clean; first commit done. Still TODO in P0: write DESIGN.md.)
 - [ ] P1  Render core
 - [ ] P2  Space environment
 - [ ] P3  Ship + flight + camera

@@ -4,9 +4,23 @@ A cinematic 3D space game that runs in the browser. Built with Three.js +
 TypeScript + Vite. This repository is set up for an unattended, multi-hour,
 overnight autonomous build by Claude Code.
 
-> Status: planned. The full build brief lives in `CLAUDE.md` (auto-loaded by
-> Claude Code) and the deep-dive specs in `docs/`. The game itself is created
-> during the overnight session.
+> Status: scaffolded (Phase 0 done). A working color-managed ACES render core,
+> fixed-timestep loop, input, selective HDR bloom, a debug panel, an FPS overlay,
+> and the core utility modules are in place and build clean. The full build brief
+> lives in `CLAUDE.md` (auto-loaded by Claude Code) and the deep-dive specs in
+> `docs/`. The rest of the game is created during the overnight session.
+
+## Run the scaffold right now
+
+```
+npm install
+npm run dev
+```
+
+You should see a metallic knot reflecting a generated environment, a bloom-lit
+proto-star, and a starfield, with an FPS overlay (toggle F3) and a debug panel
+(toggle the backtick key). This proves the render pipeline; the overnight build
+replaces the placeholder scene with the real game.
 
 ## How to start the overnight build
 
