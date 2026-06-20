@@ -394,6 +394,12 @@ export class Game {
     if (this.input.wasPressed('KeyO') && this.state === 'playing' && this.phase === 'combat')
       this.completeObjective()
     if (this.input.wasPressed('KeyM') && this.state === 'playing' && !this.warpActive) this.beginWarp()
+    // debug level-jump (1/2/3): load a system directly
+    if (this.state === 'playing' && !this.warpActive) {
+      if (this.input.wasPressed('Digit1')) this.enterSystem(0)
+      else if (this.input.wasPressed('Digit2')) this.enterSystem(1)
+      else if (this.input.wasPressed('Digit3')) this.enterSystem(2)
+    }
 
     if (this.state === 'title') {
       this.input.endStep()

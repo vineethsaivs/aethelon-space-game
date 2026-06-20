@@ -74,7 +74,7 @@ export class AuroraNebula {
           float curtain = ridged(vec3(phaseAng, elev * 0.9 + uSeed, warp * 0.7));
           curtain = curtain * 0.5;
           // sharpen into discrete ribbons; smoothstep carves the deep black gaps.
-          float ribbons = smoothstep(0.34, 0.92, curtain);
+          float ribbons = smoothstep(0.26, 0.86, curtain);
 
           // fast VERTICAL SHIMMER: high-frequency noise scrolling up the elevation
           // axis, the flickering dance along the height of a real aurora.
@@ -82,14 +82,15 @@ export class AuroraNebula {
           shimmer = shimmer * 0.5 + 0.5;
           ribbons *= 0.55 + 0.55 * shimmer;
 
-          // soft horizon band: brightest in a belt of elevations, fading to the
-          // zenith and nadir so the curtains read as rising from a horizon.
-          float band = exp(-pow(elev * 2.1, 2.0));        // peak near elev=0
-          float rise = smoothstep(-0.55, 0.5, elev);       // taller toward the top
-          float horizon = band * (0.45 + 0.55 * rise);
+          // wide aurora band: brightest in a belt but present across most of the sky
+          // (the player flies in all directions in space), with a floor so the
+          // curtains never vanish toward the zenith or nadir.
+          float band = exp(-pow(elev * 1.05, 2.0)) * 0.7 + 0.3;
+          float rise = smoothstep(-0.6, 0.5, elev);
+          float horizon = band * (0.55 + 0.45 * rise);
 
           float density = ribbons * horizon;
-          density = pow(saturatef(density), 1.3);
+          density = pow(saturatef(density), 1.0);
           if(density < 0.002){ gl_FragColor = vec4(0.0,0.0,0.0,1.0); return; }
 
           // blend the 3 aurora colors by curtain phase + elevation. Teal-green low,
@@ -103,7 +104,7 @@ export class AuroraNebula {
 
           // gentle breathing pulse so the whole sky feels alive.
           float pulse = 0.92 + 0.08 * sin(t * 0.3 + ang * 2.0);
-          vec3 outc = col * density * uBrightness * pulse * 1.1;
+          vec3 outc = col * density * uBrightness * pulse * 2.8;
           gl_FragColor = vec4(outc, 1.0);
         }
       `,
