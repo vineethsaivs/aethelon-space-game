@@ -5,6 +5,7 @@ import { Explosions } from '../entities/Explosions'
 import { Projectiles, type Hittable } from '../entities/Projectiles'
 import { Enemy, type EnemyType, type EnemyWorld } from '../entities/Enemy'
 import { Capital } from '../entities/Capital'
+import { Boss } from '../entities/Boss'
 import { Ship } from '../entities/Ship'
 import { WEAPONS } from '../config/combat'
 import { defaultMods, type RunMods } from './Progression'
@@ -40,8 +41,10 @@ export class CombatSystem {
   private readonly playerTargets: Hittable[] = []
   private readonly world: EnemyWorld
   readonly capital: Capital
+  readonly boss: Boss
   private bossDied = false
   private _cam: PerspectiveCamera | null = null
+  private _ship: Ship | null = null
   private readonly panFn = (p: Vector3): number => (this._cam ? this.panOf(p, this._cam) : 0)
 
   private plasmaCd = 0
@@ -92,6 +95,16 @@ export class CombatSystem {
     this.capital.group.visible = false
     this.group.add(this.capital.group)
 
+    this.boss = new Boss({
+      fire: (from, toward, pan, damage, speed) =>
+        this.projectiles.firePlasma(from, toward, 'enemy', pan, damage, speed),
+      explode: (pos, size, pan, hot, cool) => this.explosions.explode(pos, size, pan, hot, cool),
+      spawnDrone: (pos) => this.spawn('drone', pos),
+      damagePlayer: (amount, at) => this._ship?.hit(amount, at),
+    })
+    this.boss.group.visible = false
+    this.group.add(this.boss.group)
+
     this.world = {
       playerPos: new Vector3(),
       playerVel: new Vector3(),
@@ -108,6 +121,7 @@ export class CombatSystem {
     for (const e of this.drones) e.deactivate()
     for (const e of this.gunships) e.deactivate()
     this.capital.deactivate()
+    this.boss.deactivate()
     this.bossDied = false
     this.projectiles.clear()
     this.particles.clear()
@@ -121,8 +135,17 @@ export class CombatSystem {
     this.bossDied = false
   }
 
+  spawnBoss(pos: Vector3, faceDir: Vector3): void {
+    this.boss.spawn(pos, faceDir)
+    this.bossDied = false
+  }
+
   get capitalActive(): boolean {
     return this.capital.active
+  }
+
+  get bossActive(): boolean {
+    return this.boss.active
   }
 
   // true exactly once after the capital's death sequence completes
@@ -227,6 +250,7 @@ export class CombatSystem {
 
   update(dt: number, elapsed: number, camera: PerspectiveCamera, ship: Ship, engaged: boolean): void {
     this._cam = camera
+    this._ship = ship
     // refresh active lists + target arrays (no allocation)
     this.activeEnemies.length = 0
     this.enemyTargets.length = 0
@@ -268,6 +292,15 @@ export class CombatSystem {
         this.capital.deactivate()
       }
     }
+    // the Leviathan (multi-phase climax boss)
+    if (this.boss.active) {
+      this.boss.update(dt, this.world, this.panFn)
+      this.boss.collectTargets(this.enemyTargets)
+      if (this.boss.exploded) {
+        this.bossDied = true
+        this.boss.deactivate()
+      }
+    }
 
     this.projectiles.update(dt, camera, this.enemyTargets, this.playerTargets)
     this.particles.update(dt, camera)
@@ -280,6 +313,7 @@ export class CombatSystem {
     for (const e of this.drones) if (e.active) fn(e.position, e.alive, 'drone')
     for (const e of this.gunships) if (e.active) fn(e.position, e.alive, 'gunship')
     this.capital.forEachBlip(fn)
+    this.boss.forEachBlip(fn)
   }
 
   private type2hot(e: Enemy): number {

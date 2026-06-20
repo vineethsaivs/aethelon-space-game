@@ -85,6 +85,17 @@ export class Game {
   private warpSwapped = false
   private warpWhite = 0
 
+  // time-dilation ability (Drift)
+  private driftActive = false
+  private driftTimer = 0
+  private driftCooldown = 0
+  private driftAmt = 0
+  private readonly drift: HTMLDivElement
+
+  // photo mode (free camera + clean frame)
+  private photoMode = false
+  private readonly photoCam = { yaw: 0, pitch: 0 }
+
   constructor() {
     document.body.appendChild(this.renderer.domElement)
     const detected = detectPreset(this.renderer)
@@ -94,6 +105,13 @@ export class Game {
     this.white.style.cssText =
       'position:fixed;inset:0;background:#eaf2ff;opacity:0;pointer-events:none;z-index:25;transition:none'
     document.body.appendChild(this.white)
+
+    // the Drift overlay: a cool radial vignette that blooms in during time-dilation
+    this.drift = document.createElement('div')
+    this.drift.style.cssText =
+      'position:fixed;inset:0;opacity:0;pointer-events:none;z-index:24;mix-blend-mode:screen;' +
+      'background:radial-gradient(ellipse at center, rgba(60,120,255,0) 38%, rgba(40,90,200,0.5) 100%)'
+    document.body.appendChild(this.drift)
 
     this.ship = new Ship()
     this.ship.setMods(this.prog.mods)
@@ -195,11 +213,14 @@ export class Game {
     this.damageFlash = 0
     this.warpActive = false
     this.warpWhite = 0
-    this.bossFight = this.system.def.enemies.capital
+    const def = this.system.def
+    this.bossFight = def.enemies.capital || !!def.enemies.boss
     if (this.bossFight) {
-      // the capital ship set piece + a light escort, imposing on arrival
-      const cp = new Vector3(140, 40, -950)
-      this.combat.spawnCapital(cp, _fwd.copy(this.ship.position).sub(cp).normalize())
+      // a set-piece boss + a light escort, imposing on arrival
+      const cp = new Vector3(140, 40, def.enemies.boss ? -1150 : -950)
+      _fwd.copy(this.ship.position).sub(cp).normalize()
+      if (def.enemies.boss) this.combat.spawnBoss(cp, _fwd)
+      else this.combat.spawnCapital(cp, _fwd)
       this.combat.spawn('drone', new Vector3(180, 30, -560))
       this.combat.spawn('drone', new Vector3(-160, -20, -600))
       this.combat.spawn('gunship', new Vector3(60, 60, -660))
@@ -403,6 +424,13 @@ export class Game {
       this.rig.update(dt, this.ship, this.time.elapsed)
 
       if (controllable) {
+        // Drift: time-dilation ability (F), on a cooldown
+        if (this.input.wasPressed('KeyF') && !this.driftActive && this.driftCooldown <= 0) {
+          this.driftActive = true
+          this.driftTimer = 2.6
+          this.rig.addTrauma(0.25)
+          this.audio.lockConfirm()
+        }
         this.combat.tryPrimary(this.ship, this.input.isMouseDown(0), dt)
         const right = this.input.isMouseDown(2)
         this.combat.updateLock(this.ship, right, this.prevRight && !right, dt)
@@ -432,10 +460,11 @@ export class Game {
     if (this.phase === 'combat') {
       if (this.bossFight) {
         if (this.combat.consumeBossDeath()) {
+          const b = this.system.def.enemies.boss ? this.combat.boss : this.combat.capital
           this.comboMult = Math.min(COMBO.max, this.comboMult + COMBO.step)
-          this.score += Math.round(this.combat.capital.score * this.comboMult)
+          this.score += Math.round(b.score * this.comboMult)
           this.prog.score = this.score
-          this.prog.salvage += this.combat.capital.salvage
+          this.prog.salvage += b.salvage
           this.prog.kills++
           this.completeObjective()
         }
@@ -510,6 +539,10 @@ export class Game {
 
   private render = (): void => {
     const e = this.time.elapsed
+    const now = performance.now()
+    const rdt = Math.min(0.1, (now - this.lastRender) / 1000)
+    this.lastRender = now
+    this.updateDrift(rdt)
     this.system.update(this.time.fixedStep, e, this.camera)
 
     if (this.state === 'title') {
@@ -529,20 +562,48 @@ export class Game {
     }
     if (!this.warpActive) {
       const base = this.system.def.grade.chroma
-      this.post.setChroma(base * (1 + clamp01(this.ship.boost) * 1.6))
+      this.post.setChroma(base * (1 + clamp01(this.ship.boost) * 1.6 + this.driftAmt * 2.2))
     }
     this.post.setTime(e)
     this.post.render()
 
     this.white.style.opacity = String(this.warpWhite)
 
-    const now = performance.now()
-    const rdt = Math.min(0.1, (now - this.lastRender) / 1000)
-    this.lastRender = now
     const showHud = this.state === 'playing' && !this.rig.inIntro && !this.warpActive
     if (showHud) this.drawHud(rdt)
     else this.hud.clear()
     this.fps.update()
+  }
+
+  // time-dilation: slow the simulation (the loop scales by timeScale) with a cool
+  // vignette + chroma swell, on a cooldown. Counted in real time so the drift lasts
+  // a fixed wall-clock duration regardless of how slow the sim is running.
+  private updateDrift(rdt: number): void {
+    if (this.state !== 'playing') this.driftActive = false
+    if (this.driftActive) {
+      this.driftTimer -= rdt
+      if (this.driftTimer <= 0) {
+        this.driftActive = false
+        this.driftCooldown = 9
+      }
+    } else if (this.driftCooldown > 0) {
+      this.driftCooldown = Math.max(0, this.driftCooldown - rdt)
+    }
+    this.driftAmt += ((this.driftActive ? 1 : 0) - this.driftAmt) * Math.min(1, rdt * 8)
+    this.time.timeScale = 1 - this.driftAmt * 0.62
+    this.drift.style.opacity = String(this.driftAmt * 0.6)
+  }
+
+  get driftReady(): number {
+    if (this.driftActive) return 1
+    return this.driftCooldown <= 0 ? 1 : 1 - this.driftCooldown / 9
+  }
+
+  private bossSub(): string {
+    const b = this.combat.boss
+    if (b.phase === 1) return `${b.gensAlive} shield generators · hull SHIELDED`
+    if (b.phase === 2) return `${b.turretsAlive} weapon arrays · shield DOWN`
+    return 'THE CORE IS OPEN, strike now'
   }
 
   private drawHud(rdt: number): void {
@@ -558,12 +619,15 @@ export class Game {
       objectiveSub: reach
         ? 'the drift opens ahead'
         : this.bossFight
-          ? `${this.combat.capital.turretsAlive} turrets · core ${this.combat.capital.coreExposed ? 'EXPOSED' : 'shielded'}`
+          ? def.enemies.boss
+            ? this.bossSub()
+            : `${this.combat.capital.turretsAlive} turrets · core ${this.combat.capital.coreExposed ? 'EXPOSED' : 'shielded'}`
           : `${this.combat.aliveCount} hostiles · wave ${Math.min(this.waveIndex, this.waveTotal)}/${this.waveTotal}`,
       damageFlash: this.damageFlash,
       enemyCount: this.combat.aliveCount,
       waypoint: reach ? this.system.wormholePos : null,
       waypointLabel: 'WORMHOLE',
+      ability: this.driftReady,
     })
   }
 

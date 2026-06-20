@@ -20,6 +20,7 @@ export interface HudExtras {
   enemyCount: number
   waypoint: Vector3 | null
   waypointLabel: string
+  ability: number // Drift readiness 0..1 (1 = ready)
 }
 
 const _proj = new Vector3()
@@ -105,7 +106,7 @@ export class Hud {
     if (x.waypoint) this.drawWaypoint(ctx, camera, ship, x.waypoint, x.waypointLabel)
     this.drawReticle(ctx, camera, ship)
     this.drawLock(ctx, camera, combat)
-    this.drawBars(ctx, ship)
+    this.drawBars(ctx, ship, x.ability)
     this.drawTopBar(ctx, x)
     this.drawObjective(ctx, x)
     this.drawDamage(ctx, ship, x.damageFlash)
@@ -370,9 +371,9 @@ export class Hud {
     ctx.restore()
   }
 
-  private drawBars(ctx: CanvasRenderingContext2D, ship: Ship): void {
+  private drawBars(ctx: CanvasRenderingContext2D, ship: Ship, ability: number): void {
     const bx = 28
-    const by = this.h - 96
+    const by = this.h - 116
     const bw = 200
     this.bar(ctx, bx, by, bw, 9, this.dShield, ship.shieldFrac < 0.3 ? WARN : ACCENT, 'SHIELD')
     this.bar(ctx, bx, by + 22, bw, 9, this.dHull, this.dHull < 0.3 ? WARN : '#7affc0', 'HULL', this.dHull < 0.3)
@@ -380,6 +381,9 @@ export class Hud {
     const heatCol = ship.overheated ? WARN : this.dHeat > 0.7 ? GOLD : '#ff8a5a'
     this.bar(ctx, bx, by + 44, bw, 7, this.dHeat, heatCol, ship.overheated ? 'OVERHEAT' : 'HEAT', ship.overheated)
     this.bar(ctx, bx, by + 64, bw, 7, this.dBoost, '#9a7aff', 'BOOST')
+    // Drift ability: full + bright cyan when ready, refilling while on cooldown
+    const ready = ability >= 0.999
+    this.bar(ctx, bx, by + 84, bw, 7, ability, ready ? '#49e7ff' : '#3a6a9a', ready ? 'DRIFT [F]' : 'DRIFT', ready)
   }
 
   private drawTopBar(ctx: CanvasRenderingContext2D, x: HudExtras): void {

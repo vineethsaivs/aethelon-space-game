@@ -10,6 +10,7 @@ import {
 } from 'three'
 import { ParticleSystem } from './Particles'
 import { LightPool } from './LightPool'
+import { Debris } from './Debris'
 
 // The staged explosion choreographer (docs/03 section 6). One explode() fires a
 // timed sequence: flash + light + trauma + hit-stop, then an expanding fireball
@@ -39,6 +40,7 @@ export class Explosions {
   private readonly waves: Shockwave[] = []
   private readonly hot = new Color()
   private readonly cool = new Color()
+  private readonly debris: Debris
 
   constructor(
     private readonly particles: ParticleSystem,
@@ -72,6 +74,7 @@ export class Explosions {
       group.add(mesh)
       this.waves.push({ mesh, mat, life: 0, maxLife: 1, pos: new Vector3(), radius: 1 })
     }
+    this.debris = new Debris(this.group, 260)
   }
 
   // size ~0.4 (drone) .. 1.6 (capital). hotColor/coolColor default to fire.
@@ -130,6 +133,12 @@ export class Explosions {
       _vel.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize().multiplyScalar((5 + Math.random() * 14) * s)
       this.particles.ember(pos, _vel, this.cool.r * 1.6, this.cool.g * 1.2, this.cool.b, 1.2 + Math.random() * 1.4)
     }
+
+    // stage 5: tumbling mesh debris (real geometry) on larger blasts
+    if (s > 0.6) {
+      const shards = Math.round(6 + s * 14)
+      this.debris.burst(pos, _vel.set(0, 0, 0), shards, hotColor, s * 1.6)
+    }
   }
 
   // small impact burst (no shockwave / hit-stop), for projectile hits
@@ -162,6 +171,7 @@ export class Explosions {
   }
 
   update(dt: number, camera: Camera): void {
+    this.debris.update(dt)
     for (const w of this.waves) {
       if (w.life <= 0) continue
       w.life -= dt

@@ -13,6 +13,7 @@ import {
 import { ParticleSystem } from './Particles'
 import { LightPool } from './LightPool'
 import { Explosions } from './Explosions'
+import { RibbonTrail } from './RibbonTrail'
 import { WEAPONS } from '../config/combat'
 
 export type Faction = 'player' | 'enemy'
@@ -48,6 +49,7 @@ interface Missile {
   damage: number
   target: Hittable | null
   smokeT: number
+  ribbon: RibbonTrail
 }
 
 const _seg = new Vector3()
@@ -135,6 +137,9 @@ export class Projectiles {
       g.add(body, tip)
       g.visible = false
       group.add(g)
+      const ribbon = new RibbonTrail(24, 1.0, WEAPONS.missile.color)
+      ribbon.setVisible(false)
+      group.add(ribbon.group)
       this.missiles.push({
         active: false,
         group: g,
@@ -146,6 +151,7 @@ export class Projectiles {
         damage: 0,
         target: null,
         smokeT: 0,
+        ribbon,
       })
     }
   }
@@ -190,6 +196,8 @@ export class Projectiles {
     m.damage = WEAPONS.missile.damage
     m.target = target
     m.smokeT = 0
+    m.ribbon.reset(origin)
+    m.ribbon.setVisible(true)
     return true
   }
 
@@ -239,6 +247,8 @@ export class Projectiles {
       m.group.position.copy(m.pos)
       m.group.quaternion.setFromUnitVectors(new Vector3(0, 0, -1), m.dir)
       m.pos.addScaledVector(m.vel, dt)
+      m.ribbon.push(m.pos)
+      m.ribbon.update(dt, camera)
 
       // smoke + ember trail
       m.smokeT -= dt
@@ -286,6 +296,7 @@ export class Projectiles {
   private detonate(m: Missile, _camera: Camera): void {
     m.active = false
     m.group.visible = false
+    m.ribbon.setVisible(false)
     this.explosions.explode(m.pos, 0.7, 0, WEAPONS.missile.color, 0xff3a1e)
   }
 
@@ -297,6 +308,7 @@ export class Projectiles {
     for (const m of this.missiles) {
       m.active = false
       m.group.visible = false
+      m.ribbon.setVisible(false)
     }
   }
 }
