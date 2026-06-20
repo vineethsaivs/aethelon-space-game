@@ -131,4 +131,60 @@ export const THE_MAW: SystemDef = {
   music: 'tense',
 }
 
-export const SYSTEMS: SystemDef[] = [EMBERFALL, THE_MAW]
+export const LAST_LIGHT: SystemDef = {
+  id: 'lastlight',
+  name: 'LAST LIGHT',
+  subtitle: 'the last living star, and the thing that guards it',
+  seed: 0x7e3a,
+  aurora: true,
+  nebula: {
+    colorA: 0x2affa6, // teal-green curtain
+    colorB: 0x7a6aff, // violet curtain
+    colorC: 0xff7ad0, // rose curtain
+    band: 0x9affd0,
+    density: 1.0,
+    brightness: 1.05,
+  },
+  lighting: {
+    sunDir: [0.22, 0.34, -1],
+    keyColor: 0xdfebff,
+    keyIntensity: 3.2,
+    ambientColor: 0x223a52,
+    ambientIntensity: 0.7,
+    rimColor: 0x6affd0,
+    rimIntensity: 1.5,
+    fillColor: 0x9a7aff,
+    fillIntensity: 0.55,
+  },
+  env: { top: 0x0a1626, horizon: 0x123048, bottom: 0x05080f, sunColor: 0xbfe3ff, sunIntensity: 8 },
+  grade: {
+    exposure: 1.02,
+    saturation: 1.08,
+    contrast: 1.04,
+    vignette: 0.95,
+    chroma: 0.85,
+    grain: 0.028,
+    lift: 0x040810,
+    gain: 0xf0f6ff,
+    tint: 0xeaf2ff,
+  },
+  livingStar: { color: 0xbfe3ff, radius: 150, intensity: 3.7, distance: 2400 },
+  asteroids: {
+    count: 900,
+    center: [-200, -40, -1600],
+    innerRadius: 300,
+    outerRadius: 1700,
+    thickness: 160,
+    color: 0x5a6a7a,
+    minScale: 3,
+    maxScale: 22,
+  },
+  wormhole: { position: [400, 90, -2600], radius: 100, colorA: 0xdffaff, colorB: 0x9affd0 },
+  objective: 'destroy',
+  objectiveText: 'Destroy the Leviathan and free the last star',
+  enemies: { drones: 8, gunships: 4, capital: false, boss: true },
+  hazard: 'none',
+  music: 'climax',
+}
+
+export const SYSTEMS: SystemDef[] = [EMBERFALL, THE_MAW, LAST_LIGHT]

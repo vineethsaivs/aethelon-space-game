@@ -57,6 +57,13 @@ export interface SunDef {
   distance: number // placed at sunDir * distance
 }
 
+export interface LivingStarDef {
+  color: number
+  radius: number
+  intensity: number
+  distance: number // placed at sunDir * distance
+}
+
 export interface GasGiantDef {
   position: Vec3
   radius: number
@@ -99,6 +106,7 @@ export interface EnemyMixDef {
   drones: number
   gunships: number
   capital: boolean
+  boss?: boolean // the multi-phase Leviathan boss (climax)
 }
 
 export interface SystemDef {
@@ -107,10 +115,12 @@ export interface SystemDef {
   subtitle: string
   seed: number
   nebula: NebulaDef
+  aurora?: boolean // use the aurora-curtain nebula instead of the fbm cloud nebula
   lighting: LightingDef
   env: EnvDef
   grade: GradeDef
   sun?: SunDef
+  livingStar?: LivingStarDef
   gasGiant?: GasGiantDef
   blackHole?: BlackHoleDef
   asteroids?: AsteroidsDef

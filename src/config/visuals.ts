@@ -11,6 +11,7 @@ export interface QualityPreset {
   bloomThreshold: number
   godrays: boolean
   streaks: boolean
+  lensFlare: boolean
   fxaa: boolean
   lensing: boolean
   pixelRatioCap: number
@@ -30,6 +31,7 @@ export const PRESETS: Record<PresetName, QualityPreset> = {
     bloomThreshold: 0.85,
     godrays: true,
     streaks: true,
+    lensFlare: true,
     fxaa: true,
     lensing: true,
     pixelRatioCap: 2,
@@ -47,6 +49,7 @@ export const PRESETS: Record<PresetName, QualityPreset> = {
     bloomThreshold: 0.88,
     godrays: true,
     streaks: true,
+    lensFlare: true,
     fxaa: true,
     lensing: true,
     pixelRatioCap: 1.75,
@@ -64,6 +67,7 @@ export const PRESETS: Record<PresetName, QualityPreset> = {
     bloomThreshold: 0.9,
     godrays: false,
     streaks: false,
+    lensFlare: false,
     fxaa: true,
     lensing: true,
     pixelRatioCap: 1,

@@ -3,6 +3,7 @@ import {
   Color,
   DirectionalLight,
   Light,
+  Mesh,
   PerspectiveCamera,
   Scene,
   Texture,
@@ -13,8 +14,10 @@ import type { SystemDef, Vec3 } from './SystemDef'
 import type { QualityPreset } from '../config/visuals'
 import { generateEnvironment } from '../render/Environment'
 import { Nebula } from './celestial/Nebula'
+import { AuroraNebula } from './celestial/AuroraNebula'
 import { Starfield } from './celestial/Starfield'
 import { Sun } from './celestial/Sun'
+import { LivingStar } from './celestial/LivingStar'
 import { GasGiant } from './celestial/GasGiant'
 import { BlackHole } from './celestial/BlackHole'
 import { AsteroidField, type Collider } from './celestial/AsteroidField'
@@ -29,9 +32,11 @@ const v = (t: Vec3): Vector3 => new Vector3(t[0], t[1], t[2])
 // so switching systems leaks nothing (docs/05 section 7).
 export class LoadedSystem {
   readonly def: SystemDef
-  readonly nebula: Nebula
+  readonly nebula: Nebula | null = null
+  readonly aurora: AuroraNebula | null = null
   readonly starfield: Starfield
   readonly sun: Sun | null = null
+  readonly livingStar: LivingStar | null = null
   readonly gasGiant: GasGiant | null = null
   readonly blackHole: BlackHole | null = null
   readonly asteroids: AsteroidField | null = null
@@ -41,6 +46,7 @@ export class LoadedSystem {
   private readonly scene: Scene
   private readonly lights: Light[] = []
   private readonly env: Texture
+  private readonly skyMesh: Mesh
 
   constructor(def: SystemDef, scene: Scene, renderer: WebGLRenderer, preset: QualityPreset, pr: number) {
     this.def = def
@@ -61,22 +67,37 @@ export class LoadedSystem {
     scene.environment = this.env
     scene.environmentIntensity = 0.9
 
-    // ---- sky ----
-    this.nebula = new Nebula(
-      {
-        colorA: def.nebula.colorA,
-        colorB: def.nebula.colorB,
-        colorC: def.nebula.colorC,
-        bandColor: def.nebula.band,
-        density: def.nebula.density,
-        brightness: def.nebula.brightness,
-        steps: preset.nebulaSteps,
-        seed: def.seed % 97,
-      },
-      6400,
-    )
+    // ---- sky (aurora curtains for the climax, fbm clouds otherwise) ----
+    if (def.aurora) {
+      this.aurora = new AuroraNebula(
+        {
+          colorA: def.nebula.colorA,
+          colorB: def.nebula.colorB,
+          colorC: def.nebula.colorC,
+          brightness: def.nebula.brightness,
+          seed: def.seed % 97,
+        },
+        6400,
+      )
+      this.skyMesh = this.aurora.mesh
+    } else {
+      this.nebula = new Nebula(
+        {
+          colorA: def.nebula.colorA,
+          colorB: def.nebula.colorB,
+          colorC: def.nebula.colorC,
+          bandColor: def.nebula.band,
+          density: def.nebula.density,
+          brightness: def.nebula.brightness,
+          steps: preset.nebulaSteps,
+          seed: def.seed % 97,
+        },
+        6400,
+      )
+      this.skyMesh = this.nebula.mesh
+    }
     this.starfield = new Starfield(preset.starCount, 6200, pr)
-    scene.add(this.nebula.mesh, this.starfield.points)
+    scene.add(this.skyMesh, this.starfield.points)
 
     // ---- lights ----
     const L = def.lighting
@@ -105,6 +126,12 @@ export class LoadedSystem {
         this.sunDir.z * def.sun.distance,
       )
       scene.add(this.sun.group)
+    }
+    if (def.livingStar) {
+      const s = def.livingStar
+      this.livingStar = new LivingStar({ color: s.color, radius: s.radius, intensity: s.intensity })
+      this.livingStar.setPosition(this.sunDir.x * s.distance, this.sunDir.y * s.distance, this.sunDir.z * s.distance)
+      scene.add(this.livingStar.group)
     }
     if (def.gasGiant) {
       const g = def.gasGiant
@@ -166,6 +193,7 @@ export class LoadedSystem {
 
   get sunWorldPos(): Vector3 | null {
     if (this.sun) return this.sun.worldPosition
+    if (this.livingStar) return this.livingStar.worldPosition
     if (this.blackHole) return this.blackHole.worldPosition
     return null
   }
@@ -179,11 +207,13 @@ export class LoadedSystem {
   }
 
   update(dt: number, elapsed: number, camera: PerspectiveCamera): void {
-    this.nebula.mesh.position.copy(camera.position)
+    this.skyMesh.position.copy(camera.position)
     this.starfield.points.position.copy(camera.position)
-    this.nebula.update(elapsed)
+    this.nebula?.update(elapsed)
+    this.aurora?.update(elapsed)
     this.starfield.update(elapsed)
     this.sun?.update(elapsed, camera)
+    this.livingStar?.update(elapsed, camera)
     this.gasGiant?.update(elapsed, camera)
     this.blackHole?.update(elapsed, camera)
     this.asteroids?.update(dt, elapsed)
@@ -192,13 +222,18 @@ export class LoadedSystem {
 
   dispose(): void {
     for (const l of this.lights) this.scene.remove(l)
-    this.scene.remove(this.nebula.mesh, this.starfield.points, this.wormhole.group)
-    this.nebula.dispose()
+    this.scene.remove(this.skyMesh, this.starfield.points, this.wormhole.group)
+    this.nebula?.dispose()
+    this.aurora?.dispose()
     this.starfield.dispose()
     this.wormhole.dispose()
     if (this.sun) {
       this.scene.remove(this.sun.group)
       this.sun.dispose()
+    }
+    if (this.livingStar) {
+      this.scene.remove(this.livingStar.group)
+      this.livingStar.dispose()
     }
     if (this.gasGiant) {
       this.scene.remove(this.gasGiant.group)

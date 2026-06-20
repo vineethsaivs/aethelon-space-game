@@ -13,6 +13,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { FXAAShader } from 'three/examples/jsm/shaders/FXAAShader.js'
+import { LensFlareShader } from './LensFlareShader'
 import type { QualityPreset } from '../config/visuals'
 
 // The full cinematic post chain (docs/02-VISUAL-TARGET). Order, front to back:
@@ -194,6 +195,7 @@ export class PostFX {
   readonly godrays: ShaderPass
   readonly bloom: UnrealBloomPass
   readonly streak: ShaderPass
+  readonly lensFlare: ShaderPass
   readonly lensing: ShaderPass
   readonly composite: ShaderPass
   readonly output: OutputPass
@@ -201,6 +203,8 @@ export class PostFX {
 
   private readonly renderer: WebGLRenderer
   private size = new Vector2(1, 1)
+  private lensFlareBoost = 1 // photo mode raises this for hero flares
+  private lensFlareBase = 0.16
 
   constructor(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
     this.renderer = renderer
@@ -210,6 +214,7 @@ export class PostFX {
     this.godrays = new ShaderPass(GodRaysShader)
     this.bloom = new UnrealBloomPass(new Vector2(1, 1), 0.85, 0.62, 0.82)
     this.streak = new ShaderPass(StreakShader)
+    this.lensFlare = new ShaderPass(LensFlareShader)
     this.lensing = new ShaderPass(LensingShader)
     this.composite = new ShaderPass(CompositeShader)
     this.output = new OutputPass()
@@ -219,6 +224,7 @@ export class PostFX {
     this.composer.addPass(this.godrays)
     this.composer.addPass(this.bloom)
     this.composer.addPass(this.streak)
+    this.composer.addPass(this.lensFlare)
     this.composer.addPass(this.lensing)
     this.composer.addPass(this.composite)
     this.composer.addPass(this.output)
@@ -238,9 +244,15 @@ export class PostFX {
     this.bloom.threshold = p.bloomThreshold
     this.godrays.enabled = p.godrays
     this.streak.enabled = p.streaks
+    this.lensFlare.enabled = p.lensFlare
     this.fxaa.enabled = p.fxaa
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, p.pixelRatioCap))
     this.setSize(this.size.x, this.size.y)
+  }
+
+  // photo mode boosts the hero lens flare; gameplay keeps it subtle (1)
+  setLensFlareBoost(v: number): void {
+    this.lensFlareBoost = v
   }
 
   // Update per-frame uniforms (sun screen pos, lensing center, grade) before render.
@@ -252,11 +264,17 @@ export class PostFX {
     }
     _v3.copy(world).project(camera)
     const onScreen = _v3.z < 1 && Math.abs(_v3.x) < 1.6 && Math.abs(_v3.y) < 1.6
-    u.uLight.value.set(_v3.x * 0.5 + 0.5, _v3.y * 0.5 + 0.5)
+    const sx = _v3.x * 0.5 + 0.5
+    const sy = _v3.y * 0.5 + 0.5
+    u.uLight.value.set(sx, sy)
     // fade rays as the sun leaves the frame
     const edge = Math.max(Math.abs(_v3.x), Math.abs(_v3.y))
     const fade = onScreen ? Math.max(0, 1 - Math.max(0, edge - 0.7) / 0.9) : 0
     u.uIntensity.value = intensity * fade
+    // the lens flare shares the source projection (ghosts march through center)
+    const lf = this.lensFlare.uniforms
+    lf.uLight.value.set(sx, sy)
+    lf.uIntensity.value = onScreen ? this.lensFlareBase * this.lensFlareBoost : 0
   }
 
   setLensing(world: Vector3 | null, camera: PerspectiveCamera, strength: number, radius: number): void {
@@ -279,6 +297,7 @@ export class PostFX {
   setTime(t: number): void {
     this.composite.uniforms.uTime.value = t
     this.lensing.uniforms.uTime.value = t
+    this.lensFlare.uniforms.uTime.value = t
   }
 
   // Per-system color grade applied to the composite pass (docs/02 section 13).
@@ -316,6 +335,7 @@ export class PostFX {
     this.bloom.setSize(width, height)
     const pr = this.renderer.getPixelRatio()
     this.streak.uniforms.uTexel.value.set(1 / (width * pr), 1 / (height * pr))
+    this.lensFlare.uniforms.uResolution.value.set(width * pr, height * pr)
     this.composite.uniforms.uResolution.value.set(width * pr, height * pr)
     this.fxaa.material.uniforms.resolution.value.set(1 / (width * pr), 1 / (height * pr))
   }
