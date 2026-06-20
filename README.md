@@ -38,41 +38,49 @@ Requires Node 18+ and a WebGL2-capable browser (Chrome, Edge, Safari, Firefox).
 | Boost | Shift |
 | Brake | Space or Ctrl |
 | Roll | A / D |
+| Drift (time dilation) | F |
+| Photo mode | P (mouse orbit, WASD pan, Q/E zoom, Esc exit) |
 | Pause | Esc |
 | Toggle HUD | H |
 | Restart (on death / win) | R |
 | FPS overlay | F3 |
 | Debug panel | backtick (`) |
 
-(Also: O completes the current objective and M jumps into the wormhole, handy if
-you ever want to skip ahead.)
+(Also: O completes the current objective, M jumps into the wormhole, and 1/2/3 warp
+straight to a system, handy if you ever want to skip ahead.)
 
 ## The run
 
-Drop-in cinematic → free flight → waves of combat tied to the system objective →
-clear the sector → fly to the wormhole → **warp** to the next system → spend
-salvage at the **Refit** screen → harder system → capital-ship boss → win, or a
-stylish death summary. Score chains a combo multiplier; the high score persists in
-localStorage.
+Drop-in cinematic, free flight, waves of combat tied to the system objective,
+clear the sector, fly to the wormhole, **warp** to the next system, spend salvage at
+the **Refit** screen, then a harder system, a boss, and win or a stylish death
+summary. Score chains a combo multiplier; the high score persists in localStorage.
 
-Two fully distinct systems ship:
+Three fully distinct systems ship:
 
 - **Emberfall** — a dying red giant bleeding god-rays, a banded gas giant with
   self-shadowing rings, warm amber palette. Defend, then reach the wormhole.
 - **The Maw** — a black hole with gravitational lensing and a glowing accretion
   disk, cold blue-violet palette. Destroy the scavenger capital ship.
+- **Last Light** — the last living blue-white star under a flowing aurora-curtain
+  nebula. Bring down the multi-phase **Leviathan** boss (shielded by generators,
+  then weapon arrays and a sweeping beam, then an exposed core) and free the star.
 
 ## The look
 
 HDR linear pipeline with ACES tone mapping and correct color management, a
 procedural IBL environment so the hull reflects the nebula, and a tuned post chain:
 volumetric god-rays from the star, selective HDR bloom on emissives only,
-anamorphic streaks, screen-space black-hole lensing, a per-system color grade,
+anamorphic streaks, a full anamorphic **lens-flare** system (ghosts, halo,
+starburst, lens dirt), screen-space black-hole lensing, a per-system color grade,
 vignette, film grain, chromatic aberration, and FXAA. Every celestial body is a
-custom shader (raymarched-feel nebula, plasma sun, banded gas giant, black hole,
-wormhole). Motion is spring-driven throughout: the ship banks into turns like a
-jet, the chase camera trails with feed-forward lag and trauma shake, and
-explosions are choreographed multi-stage set pieces.
+custom shader (raymarched-feel nebula, plasma sun, living star, aurora curtains,
+banded gas giant, black hole, wormhole). Motion is spring-driven throughout: the
+ship banks into turns like a jet, the chase camera trails with feed-forward lag and
+trauma shake, missiles trail glowing ribbons, and explosions are choreographed
+multi-stage set pieces that fling real tumbling mesh debris. The **Drift** ability
+dilates time with a cool cinematic vignette, and **photo mode** frees the camera
+over a frozen scene with the HUD hidden and the hero flares turned up.
 
 ## Quality presets
 
