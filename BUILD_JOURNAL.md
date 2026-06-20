@@ -276,3 +276,16 @@ p3-ship-flight.png + p8-run.png (chase flight + combat), p4-blackhole.png +
 p8-system2.png (The Maw black hole), p4-gasgiant.png (ringed gas giant),
 p5-combat.png + p7-hud.png (combat + HUD), final-capital.png (capital boss),
 p8-warp.png + p8-upgrade.png (warp + refit). Animated: screenshots/aethelon.gif.
+
+## POSTSCRIPT, the Spectacle Pass
+
+A second expansion (documented fully in DEVELOPMENT_LOG.md section 23) added: dev
+skills + an operational CLAUDE.md; an anamorphic lens-flare post pass (ghosts, halo,
+starburst, lens dirt); a third climax system "Last Light" with a living blue-white
+star and a flowing aurora-curtain nebula; a multi-phase Leviathan boss (shield
+generators, then tracking turrets + a sweeping beam + drone launches, then an
+exposed core, then a staged death); time-dilation "Drift" (F); photo mode (P, free
+orbit camera + clean frame + hero flares); tumbling mesh debris and missile ribbon
+trails. Verified green across all three systems with a clean console, then published
+to a public GitHub repo. New shots: s1-lensflare, s3-aurora, s3-drift, s3-boss,
+s4-photo-lastlight.

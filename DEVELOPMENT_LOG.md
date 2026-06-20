@@ -1028,4 +1028,55 @@ clean; the working tree matches HEAD.
 
 ---
 
+## 23. The Spectacle Pass (post-ship expansion)
+
+After the game shipped, a second pass pushed the beauty and depth further. New
+development skills were added under `.claude/skills/` (verify-game, safe-commit,
+hero-shader, star-system, capture, perf-probe) and `CLAUDE.md` was rewritten as the
+operational contract (architecture map, the skills, the safe-git protocol, the
+verify loop). Five isolated leaf modules were authored by parallel specialist
+sub-agents against frozen interfaces, then hand-integrated:
+
+- **Anamorphic lens flares** (`render/LensFlareShader.ts`, a PostFX pass after
+  bloom): John-Chapman-style ghosts marched through screen center, a chroma-shifted
+  halo ring, a blue anamorphic streak, an angular starburst, all modulated by a
+  static procedural lens-dirt field. Subtle in gameplay (base 0.16), dramatic on
+  the title and stars, and boosted in photo mode. Driven by the same star-screen
+  projection already computed for the god-rays.
+- **Living star + aurora nebula** (Last Light, the new third system): a brilliant
+  white-blue plasma star with prominences and a starburst halo, under flowing
+  vertical aurora curtains (angular curtain field warped by domain-warped fbm,
+  vertical shimmer, three aurora colors, brightened and widened to fill the sky in
+  all flight directions).
+- **Mesh debris** (`entities/Debris.ts`): pooled tumbling real-geometry shards flung
+  from larger explosions (size > 0.6), with angular momentum, drag, and shrink/fade.
+- **Ribbon trails** (`entities/RibbonTrail.ts`): camera-facing GPU strips streaking
+  behind missiles, hot core fading along the length.
+
+Hand-authored on the spine:
+
+- **The Leviathan** (`entities/Boss.ts`), the multi-phase climax boss: PHASE 1 a hex
+  deflector shield protected by four destructible generators; PHASE 2 the shield
+  collapses and six tracking turrets fire while a telegraphed beam sweeps and drones
+  launch; PHASE 3 the core opens and is vulnerable; then a staged, brilliant death
+  that frees the star. Integrated into CombatSystem and the game exactly like the
+  Capital (collectTargets per phase, forEachBlip for the radar, consumeBossDeath).
+- **Drift**, a time-dilation ability (F): slows the simulation (the loop's timeScale)
+  with a cool radial vignette and a chroma swell, counted in real time so it lasts a
+  fixed wall-clock duration, on a 9s cooldown, shown as a fifth HUD bar.
+- **Photo mode** (P): a free orbit camera over a frozen scene (mouse orbits, WASD
+  pans the focus, Q/E dolly, Shift faster), the HUD hidden, the hero lens flares
+  turned up, a control hint shown. Esc exits.
+- Debug system-jump keys (1/2/3) to load a system directly.
+
+Everything was verified the same way: `npm run build` as the authoritative gate
+(captured exit code, never behind a pipe), a clean-console headless flow through all
+three systems plus the boss, and screenshots read back by eye and tuned toward
+"expensive film." Note: throughout this pass the host machine was heavily loaded by
+unrelated external processes (three stuck VS Code extension-host plugins at 100% CPU
+for days plus macOS indexing daemons), which made tsc/vite/puppeteer slow but did
+not affect correctness; the build stayed green and the console stayed clean.
+
+---
+
 _End of development log._
