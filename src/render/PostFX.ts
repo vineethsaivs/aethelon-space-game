@@ -204,7 +204,7 @@ export class PostFX {
   private readonly renderer: WebGLRenderer
   private size = new Vector2(1, 1)
   private lensFlareBoost = 1 // photo mode raises this for hero flares
-  private lensFlareBase = 0.16
+  private lensFlareBase = 0.05 // subtle in gameplay; never blow out the frame
 
   constructor(renderer: WebGLRenderer, scene: Scene, camera: Camera) {
     this.renderer = renderer

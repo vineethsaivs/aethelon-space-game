@@ -93,7 +93,7 @@ export const LensFlareShader = {
         // radial falloff: ghosts fade away from the frame center
         vec2 dc = (suv - 0.5) * vec2(aspect, 1.0);
         float w = pow(1.0 - clamp(length(dc) / 0.9, 0.0, 1.0), 2.0);
-        flare += brightCA(suv, caDir, 1.2 + float(i)) * w * 0.85;
+        flare += brightCA(suv, caDir, 1.2 + float(i)) * w * 0.4;
       }
 
       // ---- (2) halo: ring sampled around the direction to the light ----------
@@ -102,22 +102,22 @@ export const LensFlareShader = {
       vec2 haloUv = vUv + haloDir * haloRadius;
       vec2 hd = (haloUv - 0.5) * vec2(aspect, 1.0);
       float haloW = pow(1.0 - clamp(abs(length(hd) - haloRadius) / 0.32, 0.0, 1.0), 2.0);
-      flare += brightCA(haloUv, caDir, 3.0) * haloW * 0.8;
+      flare += brightCA(haloUv, caDir, 3.0) * haloW * 0.4;
 
       // ---- (3) anamorphic horizontal streak through the light ----------------
       vec2 lp = (vUv - uLight) * vec2(aspect, 1.0);
-      float streak = exp(-lp.y * lp.y * 900.0) * exp(-abs(lp.x) * 3.0);
+      float streak = exp(-lp.y * lp.y * 1400.0) * exp(-abs(lp.x) * 4.0);
       vec3 streakCore = bright(uLight) + bright(vUv * vec2(1.0, 0.0) + uLight * vec2(0.0, 1.0));
-      flare += streakCore * streak * uTint * 1.4;
+      flare += streakCore * streak * uTint * 0.5;
 
-      // ---- (4) starburst: angular cosine ripples at the light ----------------
+      // ---- (4) starburst: angular cosine ripples at the light, tightly local --
       float ang = atan(lp.y, lp.x);
       float burst = pow(max(0.5 + 0.5 * cos(ang * 12.0 + uTime * 0.4), 0.0), 6.0);
-      float burstFall = exp(-length(lp) * 6.0);
-      flare += bright(uLight) * burst * burstFall * 1.6;
+      float burstFall = exp(-length(lp) * 11.0);
+      flare += bright(uLight) * burst * burstFall * 0.45;
 
       // ---- lens dirt: smear highlights across the static lens grime ----------
-      flare *= 0.4 + 1.1 * lensDirt(vUv);
+      flare *= 0.35 + 0.5 * lensDirt(vUv);
 
       gl_FragColor = vec4(scene.rgb + flare * uIntensity * uTint, scene.a);
     }

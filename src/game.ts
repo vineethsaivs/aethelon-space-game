@@ -635,7 +635,7 @@ export class Game {
     this.photoCam.yaw = 0
     this.photoCam.pitch = 0.2
     this.photoHint.style.display = 'block'
-    this.post.setLensFlareBoost(3.4)
+    this.post.setLensFlareBoost(5)
     this.camera.fov = this.menus.settings.fov
     this.camera.updateProjectionMatrix()
     this.audio.uiSelect()
