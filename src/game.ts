@@ -19,7 +19,7 @@ import { Menus, type Settings, type UpgradeKey } from './ui/Menus'
 import { SYSTEMS } from './config/systems'
 import { PRESETS } from './config/visuals'
 import { COMBO, DEFENSE } from './config/combat'
-import { clamp01, lerp } from './core/MathUtils'
+import { clamp, clamp01, damp, lerp, v0, v1, v2 } from './core/MathUtils'
 import { Ease } from './core/Ease'
 import type { Collider } from './world/celestial/AsteroidField'
 
@@ -92,9 +92,12 @@ export class Game {
   private driftAmt = 0
   private readonly drift: HTMLDivElement
 
-  // photo mode (free camera + clean frame)
+  // photo mode (free orbit camera + clean frame)
   private photoMode = false
-  private readonly photoCam = { yaw: 0, pitch: 0 }
+  private readonly photoCam = { yaw: 0, pitch: 0.2 }
+  private readonly photoFocus = new Vector3()
+  private photoDist = 34
+  private readonly photoHint: HTMLDivElement
 
   constructor() {
     document.body.appendChild(this.renderer.domElement)
@@ -112,6 +115,14 @@ export class Game {
       'position:fixed;inset:0;opacity:0;pointer-events:none;z-index:24;mix-blend-mode:screen;' +
       'background:radial-gradient(ellipse at center, rgba(60,120,255,0) 38%, rgba(40,90,200,0.5) 100%)'
     document.body.appendChild(this.drift)
+
+    this.photoHint = document.createElement('div')
+    this.photoHint.style.cssText =
+      'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:none;z-index:31;' +
+      'color:#9fe9ff;font:600 11px/1.6 ui-monospace,monospace;letter-spacing:.18em;text-transform:uppercase;' +
+      'text-shadow:0 0 10px rgba(60,180,255,.6);pointer-events:none;text-align:center'
+    this.photoHint.textContent = 'PHOTO MODE   ·   mouse orbit   ·   WASD pan   ·   Q/E zoom   ·   Shift fast   ·   P exit'
+    document.body.appendChild(this.photoHint)
 
     this.ship = new Ship()
     this.ship.setMods(this.prog.mods)
@@ -385,7 +396,8 @@ export class Game {
     if (this.input.wasPressed('F3')) this.fps.toggle()
     if (this.input.wasPressed('KeyH')) this.hud.toggle()
     if (this.input.wasPressed('Escape')) {
-      if (this.state === 'playing') this.pauseGame()
+      if (this.photoMode) this.exitPhoto()
+      else if (this.state === 'playing') this.pauseGame()
       else if (this.state === 'paused') this.resume()
     }
     if (this.input.wasPressed('KeyR') && (this.state === 'dead' || this.state === 'win')) this.startRun()
@@ -399,6 +411,16 @@ export class Game {
       if (this.input.wasPressed('Digit1')) this.enterSystem(0)
       else if (this.input.wasPressed('Digit2')) this.enterSystem(1)
       else if (this.input.wasPressed('Digit3')) this.enterSystem(2)
+    }
+    // Photo mode toggle (P): freeze the scene, free the camera, clean the frame
+    if (this.input.wasPressed('KeyP') && this.state === 'playing' && !this.warpActive) {
+      if (this.photoMode) this.exitPhoto()
+      else this.enterPhoto()
+    }
+    if (this.photoMode) {
+      this.updatePhoto(dt)
+      this.input.endStep()
+      return
     }
 
     if (this.state === 'title') {
@@ -575,7 +597,7 @@ export class Game {
 
     this.white.style.opacity = String(this.warpWhite)
 
-    const showHud = this.state === 'playing' && !this.rig.inIntro && !this.warpActive
+    const showHud = this.state === 'playing' && !this.rig.inIntro && !this.warpActive && !this.photoMode
     if (showHud) this.drawHud(rdt)
     else this.hud.clear()
     this.fps.update()
@@ -585,7 +607,7 @@ export class Game {
   // vignette + chroma swell, on a cooldown. Counted in real time so the drift lasts
   // a fixed wall-clock duration regardless of how slow the sim is running.
   private updateDrift(rdt: number): void {
-    if (this.state !== 'playing') this.driftActive = false
+    if (this.state !== 'playing' || this.photoMode) this.driftActive = false
     if (this.driftActive) {
       this.driftTimer -= rdt
       if (this.driftTimer <= 0) {
@@ -603,6 +625,56 @@ export class Game {
   get driftReady(): number {
     if (this.driftActive) return 1
     return this.driftCooldown <= 0 ? 1 : 1 - this.driftCooldown / 9
+  }
+
+  // ---- photo mode: a free orbit camera over a frozen scene with a clean frame ----
+  private enterPhoto(): void {
+    this.photoMode = true
+    this.photoFocus.copy(this.ship.position)
+    this.photoDist = 34
+    this.photoCam.yaw = 0
+    this.photoCam.pitch = 0.2
+    this.photoHint.style.display = 'block'
+    this.post.setLensFlareBoost(3.4)
+    this.camera.fov = this.menus.settings.fov
+    this.camera.updateProjectionMatrix()
+    this.audio.uiSelect()
+  }
+
+  private exitPhoto(): void {
+    this.photoMode = false
+    this.photoHint.style.display = 'none'
+    this.post.setLensFlareBoost(1)
+    this.rig.snapBehind(this.ship)
+    this.audio.uiMove()
+  }
+
+  private updatePhoto(dt: number): void {
+    const fast = this.input.isDown('ShiftLeft') || this.input.isDown('ShiftRight')
+    const speed = (fast ? 200 : 64) * dt
+    // mouse orbits the focus (eased)
+    const tgtYaw = this.input.pointer.nx * Math.PI
+    const tgtPitch = clamp(this.input.pointer.ny * 1.35, -1.45, 1.45)
+    this.photoCam.yaw = lerp(this.photoCam.yaw, tgtYaw, damp(4, dt))
+    this.photoCam.pitch = lerp(this.photoCam.pitch, tgtPitch, damp(4, dt))
+    if (this.input.isDown('KeyQ')) this.photoDist = Math.max(8, this.photoDist - speed)
+    if (this.input.isDown('KeyE')) this.photoDist += speed
+    // WASD pans the focus in the camera-relative horizontal plane
+    const y = this.photoCam.yaw
+    const fwd = v0.set(-Math.sin(y), 0, -Math.cos(y))
+    const right = v1.set(Math.cos(y), 0, -Math.sin(y))
+    if (this.input.isDown('KeyW')) this.photoFocus.addScaledVector(fwd, speed)
+    if (this.input.isDown('KeyS')) this.photoFocus.addScaledVector(fwd, -speed)
+    if (this.input.isDown('KeyD')) this.photoFocus.addScaledVector(right, speed)
+    if (this.input.isDown('KeyA')) this.photoFocus.addScaledVector(right, -speed)
+    if (this.input.isDown('Space')) this.photoFocus.y += speed
+    if (this.input.isDown('ControlLeft')) this.photoFocus.y -= speed
+    // place the camera on the orbit sphere, looking at the focus
+    const cp = Math.cos(this.photoCam.pitch)
+    const sp = Math.sin(this.photoCam.pitch)
+    v2.set(Math.sin(y) * cp, sp, Math.cos(y) * cp).multiplyScalar(this.photoDist)
+    this.camera.position.copy(this.photoFocus).add(v2)
+    this.camera.lookAt(this.photoFocus)
   }
 
   private bossSub(): string {
