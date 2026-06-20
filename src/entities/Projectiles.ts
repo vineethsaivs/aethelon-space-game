@@ -69,7 +69,7 @@ export class Projectiles {
   private readonly bolts: Bolt[] = []
   private readonly missiles: Missile[] = []
   private readonly plasmaColor = new Color(WEAPONS.plasma.color)
-  private readonly enemyColor = new Color(0xff5a3a)
+  private readonly enemyColor = new Color(0xff2a7a) // hot magenta: reads against the red nebula and the cyan player fire
   private readonly missileColor = new Color(WEAPONS.missile.color)
   private readonly boltMatPlayer: ShaderMaterial
   private readonly boltMatEnemy: ShaderMaterial

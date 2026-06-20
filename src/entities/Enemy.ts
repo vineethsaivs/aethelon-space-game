@@ -76,15 +76,17 @@ export class Enemy implements Hittable {
     this.group.add(this.model)
 
     const hullMat = new MeshStandardMaterial({
-      color: type === 'drone' ? 0x3a2030 : 0x44332a,
-      metalness: 0.7,
+      color: type === 'drone' ? 0x5a3040 : 0x6a4a36,
+      metalness: 0.6,
       roughness: 0.45,
-      envMapIntensity: 1.0,
+      envMapIntensity: 1.3,
+      emissive: new Color(this.cfg.color),
+      emissiveIntensity: 0.7, // a faint faction-colored glow so the hull reads against dark space
     })
     this.engineMat = new MeshStandardMaterial({
       color: 0x000000,
       emissive: new Color(this.cfg.color),
-      emissiveIntensity: 3,
+      emissiveIntensity: 5,
     })
 
     if (type === 'drone') {

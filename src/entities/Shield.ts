@@ -67,9 +67,10 @@ export class Shield {
             ripple += wave * env;
           }
           vec3 hcol = mix(vec3(1.0,0.25,0.2), uColor, clamp(uHealth,0.0,1.0));
-          float al = base + ripple*0.9 + fres*uFlash*0.8;
+          float al = base*0.7 + ripple*0.8 + fres*uFlash*0.6;
           if(al < 0.004) discard;
-          gl_FragColor = vec4(hcol * (al*2.2), clamp(al, 0.0, 1.0));
+          // keep the shell see-through so it never blocks the view of enemies
+          gl_FragColor = vec4(hcol * (al*1.7), clamp(al, 0.0, 0.42));
         }
       `,
     })

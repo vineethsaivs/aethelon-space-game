@@ -65,7 +65,7 @@ export const EMBERFALL: SystemDef = {
   wormhole: { position: [-200, 80, -2600], radius: 95, colorA: 0xffd9a0, colorB: 0x9a5aff },
   objective: 'defend',
   objectiveText: 'Defend the stranded light-ark',
-  enemies: { drones: 9, gunships: 3, capital: false },
+  enemies: { drones: 6, gunships: 2, capital: false },
   hazard: 'solarflare',
   music: 'calm',
 }

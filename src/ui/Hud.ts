@@ -101,6 +101,7 @@ export class Hud {
     this.dHeat += (ship.heatFrac - this.dHeat) * k
     this.dBoost += (ship.boostFuelFrac - this.dBoost) * k
 
+    this.drawTargetBrackets(ctx, camera, ship, combat)
     this.drawThreatArrows(ctx, camera, ship, combat)
     this.drawRadar(ctx, ship, combat)
     if (x.waypoint) this.drawWaypoint(ctx, camera, ship, x.waypoint, x.waypointLabel)
@@ -235,6 +236,55 @@ export class Hud {
     ctx.restore()
   }
 
+  // A bracket box around every on-screen enemy so the player can always see what
+  // and where to shoot, plus its distance. Off-screen enemies use the threat arrows.
+  private drawTargetBrackets(ctx: CanvasRenderingContext2D, camera: PerspectiveCamera, ship: Ship, combat: CombatSystem): void {
+    ctx.save()
+    ctx.textAlign = 'center'
+    combat.forEachBlip((pos, alive, kind) => {
+      if (!alive) return
+      _proj.copy(pos).project(camera)
+      if (_proj.z > 1) return // behind the camera
+      const sx = (_proj.x * 0.5 + 0.5) * this.w
+      const sy = (-_proj.y * 0.5 + 0.5) * this.h
+      const onScreen = Math.abs(_proj.x) <= 1 && Math.abs(_proj.y) <= 1
+      if (!onScreen) return // edge arrows handle these
+      const dist = ship.position.distanceTo(pos)
+      const col = kind === 'core' ? '#ff3aa0' : kind === 'gunship' ? GOLD : WARN
+      // bracket scales gently with proximity so close threats read bigger
+      const half = kind === 'core' ? 52 : Math.max(20, Math.min(40, 8000 / Math.max(dist, 40)))
+      const len = half * 0.5
+      const pulse = 1 + Math.sin(this.t * 6 + sx) * 0.08
+      this.glowLine(ctx, col, 9)
+      ctx.lineWidth = 2.2
+      ctx.globalAlpha = 0.95
+      for (const [dx, dy] of [
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ]) {
+        const bx = sx + dx * half * pulse
+        const by = sy + dy * half * pulse
+        ctx.beginPath()
+        ctx.moveTo(bx - dx * len, by)
+        ctx.lineTo(bx, by)
+        ctx.lineTo(bx, by - dy * len)
+        ctx.stroke()
+      }
+      // a bright center pip so even a tiny distant enemy is unmistakable
+      ctx.beginPath()
+      ctx.arc(sx, sy, 2.4, 0, Math.PI * 2)
+      ctx.fillStyle = col
+      ctx.fill()
+      ctx.shadowBlur = 0
+      ctx.fillStyle = col
+      ctx.font = '600 9px ui-monospace, monospace'
+      ctx.fillText(`${Math.round(dist)}m`, sx, sy + half + 12)
+    })
+    ctx.restore()
+  }
+
   private drawThreatArrows(ctx: CanvasRenderingContext2D, camera: PerspectiveCamera, ship: Ship, combat: CombatSystem): void {
     const cx = this.w / 2
     const cy = this.h / 2
@@ -254,18 +304,20 @@ export class Hud {
         dy = -dy
       }
       const ang = Math.atan2(dy, dx)
-      const rad = Math.min(this.w, this.h) * 0.42
+      const rad = Math.min(this.w, this.h) * 0.4
       const ax = cx + Math.cos(ang) * rad
       const ay = cy + Math.sin(ang) * rad
       ctx.translate(ax, ay)
       ctx.rotate(ang)
-      this.glowLine(ctx, WARN, 8)
+      const pulse = 1 + Math.sin(this.t * 7) * 0.18
+      this.glowLine(ctx, WARN, 12)
       ctx.fillStyle = WARN
-      ctx.globalAlpha = 0.85
+      ctx.globalAlpha = 0.9
       ctx.beginPath()
-      ctx.moveTo(10, 0)
-      ctx.lineTo(-6, -6)
-      ctx.lineTo(-6, 6)
+      ctx.moveTo(20 * pulse, 0)
+      ctx.lineTo(-9, -11)
+      ctx.lineTo(-3, 0)
+      ctx.lineTo(-9, 11)
       ctx.closePath()
       ctx.fill()
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0)

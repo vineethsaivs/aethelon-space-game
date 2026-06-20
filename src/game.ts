@@ -248,20 +248,22 @@ export class Game {
     const def = this.system.def
     const drones = Math.ceil(def.enemies.drones / this.waveTotal)
     const guns = Math.ceil(def.enemies.gunships / this.waveTotal) + (def.enemies.capital && i === this.waveTotal - 1 ? 3 : 0)
+    // spawn each wave in a tight cone DIRECTLY AHEAD of the ship (forward is -Z) so
+    // the player faces a readable cluster of bracketed targets, not a scattered ring.
     const center = this.ship.position
     const place = (n: number, dist: number, type: 'drone' | 'gunship'): void => {
       for (let k = 0; k < n; k++) {
-        const a = Math.random() * Math.PI * 2
+        const spread = dist * 0.3
         const p = new Vector3(
-          center.x + Math.cos(a) * dist,
-          center.y + (Math.random() - 0.5) * 240,
-          center.z - 500 - Math.random() * 500,
+          center.x + (Math.random() - 0.5) * spread,
+          center.y + (Math.random() - 0.5) * spread * 0.5,
+          center.z - dist - Math.random() * 280,
         )
         this.combat.spawn(type, p)
       }
     }
-    place(drones, 560, 'drone')
-    place(guns, 760, 'gunship')
+    place(drones, 460, 'drone')
+    place(guns, 680, 'gunship')
   }
 
   private onKill(e: Enemy): void {
